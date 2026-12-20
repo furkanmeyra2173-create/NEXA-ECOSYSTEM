@@ -61,7 +61,7 @@ AstNode Parser::variable_declaration() {
     node.children.push_back({NodeKind::Identifier, name.lexeme, name.line, name.column, {}});
     if (match(TokenKind::Colon)) {
         const auto& type = consume(TokenKind::Identifier, "Expected a type name after ':'.");
-        node.children.push_back({NodeKind::Identifier, type.lexeme, type.line, type.column, {}});
+        node.children.push_back({NodeKind::TypeReference, type.lexeme, type.line, type.column, {}});
     }
     if (match(TokenKind::Equal)) node.children.push_back(expression());
     match(TokenKind::Semicolon);
@@ -89,7 +89,7 @@ AstNode Parser::function_declaration() {
     consume(TokenKind::RightParen, "Expected ')' after function parameters.");
     if (match(TokenKind::Arrow)) {
         const auto& return_type = consume(TokenKind::Identifier, "Expected a return type after '->'.");
-        node.children.push_back({NodeKind::Identifier, return_type.lexeme, return_type.line, return_type.column, {}});
+        node.children.push_back({NodeKind::TypeReference, return_type.lexeme, return_type.line, return_type.column, {}});
     }
     node.children.push_back(block());
     return node;
@@ -223,6 +223,7 @@ std::string_view node_kind_name(NodeKind kind) {
         case NodeKind::Block: return "Block";
         case NodeKind::ExpressionStatement: return "ExpressionStatement";
         case NodeKind::Identifier: return "Identifier";
+        case NodeKind::TypeReference: return "TypeReference";
         case NodeKind::NumberLiteral: return "NumberLiteral";
         case NodeKind::StringLiteral: return "StringLiteral";
         case NodeKind::BooleanLiteral: return "BooleanLiteral";
