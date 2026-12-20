@@ -1,0 +1,23 @@
+# Build outputs
+/build/
+/out/
+/dist/
+/target/
+/bin/
+/obj/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Temporary and log files
+*.tmp
+*.log
+.cache/
+
+# Platform artifacts
+.DS_Store
+Thumbs.db
