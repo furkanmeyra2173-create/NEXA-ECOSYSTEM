@@ -141,10 +141,14 @@ private:
                 if (ins.operands.size() < 3) report(fn, ins, "Malformed DECLARE instruction");
                 else {
                     value = resolve(ins.operands[2], locals, fn, ins);
-                    locals[ins.operands[1]] = value;
                     if (fn.name == "__module_init" &&
-                        ins.operands[1].rfind("__nexa_local_", 0) != 0)
+                        ins.operands[1].rfind("__nexa_local_", 0) != 0) {
+                        // Module globals live only in globals_; keeping a local
+                        // copy would shadow later global assignments during loads.
                         globals_[ins.operands[1]] = value;
+                    } else {
+                        locals[ins.operands[1]] = value;
+                    }
                 }
                 break;
             case BytecodeOp::Store:
