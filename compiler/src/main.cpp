@@ -19,7 +19,7 @@ void print_node(const nexa::AstNode& node, int depth) {
 }
 int main(int argc, char* argv[]) {
     if (argc == 2 && std::string(argv[1]) == "--version") {
-        std::cout << "NEXA Compiler 1.2.0 (C++20 bootstrap)\n";
+        std::cout << "NEXA Compiler 1.3.0 (C++20 bootstrap)\n";
         return 0;
     }
     if (argc < 2 || argc > 3) {
