@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
     if (!semantic.success()) {
         for (const auto& error : semantic.errors) {
             std::cerr << filename << ':' << error.line << ':' << error.column
-                      << ": semantic error: " << error.message << '\\n';
+                      << ": semantic error: " << error.message << '\n';
         }
         return 1;
     }
