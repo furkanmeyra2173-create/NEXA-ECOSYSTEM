@@ -40,6 +40,7 @@ void SemanticAnalyzer::report(const AstNode& node, const std::string& message) {
 SemanticResult SemanticAnalyzer::analyze(const std::vector<AstNode>& declarations) {
     result_ = {};
     scopes_.clear();
+    loop_depth_ = 0;
     push_scope();
     // Register type names first so declarations can refer to types declared later.
     for (const auto& node : declarations) {
@@ -98,6 +99,8 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
             if (!parameter->children.empty() && !known_type(parameter->children[0].value))
                 report(parameter->children[0], "Unknown parameter type '" + parameter->children[0].value + "'.");
         declare(node.value, Symbol{"Function", false, true, parameter_types, return_type}, node);
+        const auto enclosing_loop_depth = loop_depth_;
+        loop_depth_ = 0;
         push_scope();
         for (std::size_t i = 0; i < parameters.size(); ++i) {
             const auto& parameter = *parameters[i];
@@ -105,6 +108,7 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
         }
         if (body) analyze_block(*body, false);
         pop_scope();
+        loop_depth_ = enclosing_loop_depth;
         return;
     }
     case NodeKind::ClassDeclaration:
@@ -123,7 +127,24 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
         return;
     case NodeKind::WhileStatement:
         if (!node.children.empty()) (void)infer(node.children[0]);
+        ++loop_depth_;
         if (node.children.size() > 1) analyze_node(node.children[1]);
+        --loop_depth_;
+        return;
+    case NodeKind::ForStatement:
+        push_scope();
+        if (!node.children.empty()) analyze_node(node.children[0]);
+        if (node.children.size() > 1) (void)infer(node.children[1]);
+        if (node.children.size() > 2) analyze_node(node.children[2]);
+        ++loop_depth_;
+        if (node.children.size() > 3) analyze_node(node.children[3]);
+        --loop_depth_;
+        pop_scope();
+        return;
+    case NodeKind::BreakStatement:
+    case NodeKind::ContinueStatement:
+        if (loop_depth_ == 0)
+            report(node, "'" + node.value + "' can only be used inside a loop.");
         return;
     case NodeKind::ExpressionStatement:
         if (!node.children.empty()) (void)infer(node.children[0]);
@@ -229,7 +250,10 @@ std::string SemanticAnalyzer::infer(const AstNode& node) {
     case NodeKind::ExpressionStatement:
     case NodeKind::TypeReference:
     case NodeKind::IfStatement:
-    case NodeKind::WhileStatement: return "Void";
+    case NodeKind::WhileStatement:
+    case NodeKind::ForStatement:
+    case NodeKind::BreakStatement:
+    case NodeKind::ContinueStatement: return "Void";
     }
     return "Any";
 }
