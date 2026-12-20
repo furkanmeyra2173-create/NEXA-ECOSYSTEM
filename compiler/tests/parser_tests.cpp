@@ -6,7 +6,7 @@
 
 namespace {
 void require(bool condition, std::string_view message) {
-    if (!condition) { std::cerr << "FAILED: " << message << '\\n'; std::exit(1); }
+    if (!condition) { std::cerr << "FAILED: " << message << '\n'; std::exit(1); }
 }
 nexa::ParseResult parse(std::string_view source) {
     nexa::Lexer lexer(source);
@@ -39,6 +39,6 @@ int main() {
         require(!result.success(), "invalid declaration reports syntax error");
         require(!result.errors.empty() && result.errors[0].line == 1, "syntax error has source location");
     }
-    std::cout << "All NEXA parser tests passed.\\n";
+    std::cout << "All NEXA parser tests passed.\n";
     return 0;
 }
