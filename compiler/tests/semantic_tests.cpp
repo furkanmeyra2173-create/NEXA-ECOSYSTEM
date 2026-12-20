@@ -38,6 +38,12 @@ int main() {
             "duplicate declaration in same scope is rejected");
     require(analyze("func greet(name: String) { print(name) } greet(\"Ada\");").success(),
             "function parameters and builtin print resolve");
+    require(analyze("var n = 0; for (var i = 0; i < 3; i = i + 1) { if (i == 1) { continue; } n = n + i; }").success(),
+            "for loop and loop-control statements are semantically valid");
+    require(!analyze("break;").success(), "break outside a loop is rejected");
+    require(!analyze("continue;").success(), "continue outside a loop is rejected");
+    require(!analyze("while (true) { func invalid() { break; } }").success(),
+            "loop control cannot escape into a nested function");
     require(!analyze("let missingType: Imaginary = 1;").success(),
             "unknown declared type is rejected");
     std::cout << "All NEXA semantic tests passed.\n";
