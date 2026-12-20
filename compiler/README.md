@@ -10,21 +10,42 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build --output-on-failure
 
-## Current milestone
+## Current milestone: lexer + parser (0.2.0)
 
-Version 0.1.0 contains the first lexer: it recognizes the initial NEXA keywords,
-identifiers, numeric and string literals, punctuation, operators, and line comments.
-The command-line program currently prints tokens for inspection. It is not yet a
-complete parser, semantic analyzer, bytecode VM, or native-code compiler.
+The lexer recognizes the initial NEXA keywords, identifiers, numeric and string
+literals, punctuation, operators, and line comments. The parser builds an
+abstract syntax tree (AST) for variable declarations, functions and parameters,
+class/object declarations, blocks, calls, member/index access, assignments,
+unary expressions, and arithmetic/comparison expressions.
 
-## Source preview
+The CLI supports:
 
-    let title = "NEXA Plus"
-    var version = 1
+    nexa program.nexa
+    nexa program.nexa --ast
+    nexa program.nexa --tokens
+    nexa --version
 
-    func main() {
-        print(title)
+The default mode checks syntax and reports source line/column diagnostics.
+This milestone does not yet perform type checking, execute code, emit bytecode,
+or generate native machine code.
+
+## Syntax preview
+
+    let title: String = "NEXA Plus"
+    var version = 2
+
+    func add(a: Int, b: Int) -> Int {
+        a + b
     }
 
-The syntax shown is a language-design example. Parsing and execution will be added
-in later milestones.
+    class Player {
+        var health = 100
+    }
+
+    object Settings {
+        let theme = "dark"
+    }
+
+This is the initial grammar surface; language semantics and additional
+statements (such as conditionals, loops, and returns) will be introduced in
+subsequent milestones.
