@@ -7,7 +7,7 @@
 namespace nexa {
 enum class TokenKind {
     Identifier, Number, String, Let, Var, Func, Function, Class, Object,
-    True, False, Null, If, Else, While, For, Break, Continue, LeftParen, RightParen, LeftBrace, RightBrace,
+    True, False, Null, If, Else, While, For, Break, Continue, Return, LeftParen, RightParen, LeftBrace, RightBrace,
     LeftBracket, RightBracket, Comma, Dot, Colon, Semicolon, Plus, Minus,
     Star, Slash, Percent, Equal, EqualEqual, Bang, BangEqual, Less,
     LessEqual, Greater, GreaterEqual, Arrow, EndOfFile, Invalid
