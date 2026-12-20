@@ -1,6 +1,7 @@
 #include "nexa/bytecode.hpp"
 #include <sstream>
 #include <unordered_map>
+#include <utility>
 
 namespace nexa {
 namespace {
