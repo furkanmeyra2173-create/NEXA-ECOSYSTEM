@@ -120,6 +120,9 @@ AstNode Parser::block() {
 AstNode Parser::statement() {
     if (match(TokenKind::If)) return if_statement();
     if (match(TokenKind::While)) return while_statement();
+    if (match(TokenKind::For)) return for_statement();
+    if (match(TokenKind::Break)) { const auto t = previous(); match(TokenKind::Semicolon); return {NodeKind::BreakStatement, "break", t.line, t.column, {}}; }
+    if (match(TokenKind::Continue)) { const auto t = previous(); match(TokenKind::Semicolon); return {NodeKind::ContinueStatement, "continue", t.line, t.column, {}}; }
     if (match(TokenKind::LeftBrace)) {
         const auto opening = previous();
         AstNode node{NodeKind::Block, "{}", opening.line, opening.column, {}};
@@ -154,6 +157,27 @@ AstNode Parser::while_statement() {
     auto body = statement();
     return {NodeKind::WhileStatement, "while", keyword.line, keyword.column,
             {std::move(condition), std::move(body)}};
+}
+
+AstNode Parser::for_statement() {
+    const auto keyword = previous();
+    consume(TokenKind::LeftParen, "Expected '(' after 'for'.");
+    AstNode initializer{NodeKind::Block, "{}", keyword.line, keyword.column, {}};
+    if (match(TokenKind::Semicolon)) { }
+    else if (match_any({TokenKind::Let, TokenKind::Var})) initializer = variable_declaration();
+    else initializer = expression_statement();
+    AstNode condition{NodeKind::BooleanLiteral, "true", keyword.line, keyword.column, {}};
+    if (!check(TokenKind::Semicolon)) condition = expression();
+    consume(TokenKind::Semicolon, "Expected ';' after for-loop condition.");
+    AstNode increment{NodeKind::Block, "{}", keyword.line, keyword.column, {}};
+    if (!check(TokenKind::RightParen)) {
+        auto value = expression();
+        increment = {NodeKind::ExpressionStatement, "", value.line, value.column, {std::move(value)}};
+    }
+    consume(TokenKind::RightParen, "Expected ')' after for-loop clauses.");
+    auto body = statement();
+    return {NodeKind::ForStatement, "for", keyword.line, keyword.column,
+            {std::move(initializer), std::move(condition), std::move(increment), std::move(body)}};
 }
 
 AstNode Parser::expression_statement() {
@@ -260,6 +284,9 @@ std::string_view node_kind_name(NodeKind kind) {
         case NodeKind::ObjectDeclaration: return "ObjectDeclaration";
         case NodeKind::IfStatement: return "IfStatement";
         case NodeKind::WhileStatement: return "WhileStatement";
+        case NodeKind::ForStatement: return "ForStatement";
+        case NodeKind::BreakStatement: return "BreakStatement";
+        case NodeKind::ContinueStatement: return "ContinueStatement";
         case NodeKind::Parameter: return "Parameter";
         case NodeKind::Block: return "Block";
         case NodeKind::ExpressionStatement: return "ExpressionStatement";
