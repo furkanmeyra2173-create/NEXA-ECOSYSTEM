@@ -29,7 +29,11 @@ int main() {
         "print(firstPositive(9)); print(firstPositive(-2)); stopEarly(); "
         "func touch() -> Bool { print(\"touch\"); return true; } "
         "print(false && touch()); print(true || touch()); "
-        "print(true && touch()); print(false || touch());";
+        "print(true && touch()); print(false || touch()); "
+        "var hits = 0; func increment() { hits = hits + 1; } "
+        "increment(); increment(); print(hits); "
+        "func shadow() -> String { var label = \"local\"; label = \"changed\"; label } "
+        "var label = \"global\"; print(shadow()); print(label);";
     nexa::Lexer lexer(source);
     nexa::Parser parser(lexer.scan());
     const auto parsed = parser.parse();
