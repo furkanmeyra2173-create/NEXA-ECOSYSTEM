@@ -49,6 +49,15 @@ int main() {
         require(result.declarations[1].children.size() == 4, "for AST stores initializer, condition, increment and body");
     }
     {
+        const auto result = parse("func choose(n: Int) -> Int { if (n > 0) { return n; } return 0; }");
+        require(result.success(), "return statements parse inside function bodies");
+        const auto& body = result.declarations[0].children.back();
+        require(body.children[0].children[1].children[0].kind == nexa::NodeKind::ReturnStatement,
+                "return inside a conditional becomes a ReturnStatement");
+        require(body.children[1].kind == nexa::NodeKind::ReturnStatement,
+                "direct return becomes a ReturnStatement");
+    }
+    {
         const auto result = parse("let = 42");
         require(!result.success(), "invalid declaration reports syntax error");
         require(!result.errors.empty() && result.errors[0].line == 1, "syntax error has source location");
