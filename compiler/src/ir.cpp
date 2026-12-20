@@ -58,6 +58,47 @@ private:
         case NodeKind::BinaryExpression: {
             if (node.children.size() < 2) return "undef";
             const auto left = lower_expression(node.children[0]);
+            if (node.value == "&&" || node.value == "||") {
+                const auto result = temp();
+                const bool is_and = node.value == "&&";
+                const auto short_branch = module_.functions.at(current_index_).instructions.size();
+                emit("jump.if.false", {}, {left, "0"}, node.line, node.column);
+                if (!is_and) {
+                    emit("const.bool", result, {"true"}, node.line, node.column);
+                    const auto finish = module_.functions.at(current_index_).instructions.size();
+                    emit("jump", {}, {"0"}, node.line, node.column);
+                    auto& code = module_.functions.at(current_index_).instructions;
+                    code[short_branch].operands[1] = std::to_string(code.size());
+                    const auto right = lower_expression(node.children[1]);
+                    const auto right_false = code.size();
+                    emit("jump.if.false", {}, {right, "0"}, node.line, node.column);
+                    emit("const.bool", result, {"true"}, node.line, node.column);
+                    const auto right_finish = code.size();
+                    emit("jump", {}, {"0"}, node.line, node.column);
+                    const auto false_label = code.size();
+                    emit("const.bool", result, {"false"}, node.line, node.column);
+                    const auto end = module_.functions.at(current_index_).instructions.size();
+                    auto& patched = module_.functions.at(current_index_).instructions;
+                    patched[right_false].operands[1] = std::to_string(false_label);
+                    patched[right_finish].operands[0] = std::to_string(end);
+                    patched[finish].operands[0] = std::to_string(end);
+                    return result;
+                }
+                const auto right = lower_expression(node.children[1]);
+                const auto right_false = module_.functions.at(current_index_).instructions.size();
+                emit("jump.if.false", {}, {right, "0"}, node.line, node.column);
+                emit("const.bool", result, {"true"}, node.line, node.column);
+                const auto finish = module_.functions.at(current_index_).instructions.size();
+                emit("jump", {}, {"0"}, node.line, node.column);
+                const auto false_label = module_.functions.at(current_index_).instructions.size();
+                emit("const.bool", result, {"false"}, node.line, node.column);
+                const auto end = module_.functions.at(current_index_).instructions.size();
+                auto& code = module_.functions.at(current_index_).instructions;
+                code[short_branch].operands[1] = std::to_string(false_label);
+                code[right_false].operands[1] = std::to_string(false_label);
+                code[finish].operands[0] = std::to_string(end);
+                return result;
+            }
             const auto right = lower_expression(node.children[1]);
             const auto result = temp();
             emit("binary." + node.value, result, {left, right}, node.line, node.column);
