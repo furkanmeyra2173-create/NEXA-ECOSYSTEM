@@ -1,6 +1,7 @@
 #include "nexa/vm.hpp"
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
@@ -10,6 +11,30 @@ namespace {
 using Locals = std::unordered_map<std::string, RuntimeValue>;
 bool is_number(const RuntimeValue& v) {
     return std::holds_alternative<std::int64_t>(v) || std::holds_alternative<double>(v);
+}
+bool checked_add(std::int64_t a, std::int64_t b, std::int64_t& out) {
+    constexpr auto min = std::numeric_limits<std::int64_t>::min();
+    constexpr auto max = std::numeric_limits<std::int64_t>::max();
+    if ((b > 0 && a > max - b) || (b < 0 && a < min - b)) return false;
+    out = a + b; return true;
+}
+bool checked_subtract(std::int64_t a, std::int64_t b, std::int64_t& out) {
+    constexpr auto min = std::numeric_limits<std::int64_t>::min();
+    constexpr auto max = std::numeric_limits<std::int64_t>::max();
+    if ((b < 0 && a > max + b) || (b > 0 && a < min + b)) return false;
+    out = a - b; return true;
+}
+bool checked_multiply(std::int64_t a, std::int64_t b, std::int64_t& out) {
+    constexpr auto min = std::numeric_limits<std::int64_t>::min();
+    constexpr auto max = std::numeric_limits<std::int64_t>::max();
+    if (a == 0 || b == 0) { out = 0; return true; }
+    if ((a == -1 && b == min) || (b == -1 && a == min)) return false;
+    if (a > 0) {
+        if ((b > 0 && a > max / b) || (b < 0 && b < min / a)) return false;
+    } else {
+        if ((b > 0 && a < min / b) || (b < 0 && a < max / b)) return false;
+    }
+    out = a * b; return true;
 }
 double as_double(const RuntimeValue& v) {
     if (const auto* i = std::get_if<std::int64_t>(&v)) return static_cast<double>(*i);
@@ -191,15 +216,28 @@ private:
                     const double x = as_double(a), y = as_double(b);
                     const bool integers = std::holds_alternative<std::int64_t>(a) &&
                                           std::holds_alternative<std::int64_t>(b);
-                    if (op == "binary.+") value = integers
-                        ? RuntimeValue{std::get<std::int64_t>(a) + std::get<std::int64_t>(b)}
-                        : RuntimeValue{x + y};
-                    else if (op == "binary.-") value = integers
-                        ? RuntimeValue{std::get<std::int64_t>(a) - std::get<std::int64_t>(b)}
-                        : RuntimeValue{x - y};
-                    else if (op == "binary.*") value = integers
-                        ? RuntimeValue{std::get<std::int64_t>(a) * std::get<std::int64_t>(b)}
-                        : RuntimeValue{x * y};
+                    if (op == "binary.+") {
+                        if (integers) {
+                            std::int64_t result = 0;
+                            if (!checked_add(std::get<std::int64_t>(a), std::get<std::int64_t>(b), result))
+                                report(fn, ins, "Integer overflow in addition");
+                            else value = result;
+                        } else value = x + y;
+                    } else if (op == "binary.-") {
+                        if (integers) {
+                            std::int64_t result = 0;
+                            if (!checked_subtract(std::get<std::int64_t>(a), std::get<std::int64_t>(b), result))
+                                report(fn, ins, "Integer overflow in subtraction");
+                            else value = result;
+                        } else value = x - y;
+                    } else if (op == "binary.*") {
+                        if (integers) {
+                            std::int64_t result = 0;
+                            if (!checked_multiply(std::get<std::int64_t>(a), std::get<std::int64_t>(b), result))
+                                report(fn, ins, "Integer overflow in multiplication");
+                            else value = result;
+                        } else value = x * y;
+                    }
                     else if (op == "binary./") {
                         if (y == 0.0) report(fn, ins, "Division by zero"); else value = x / y;
                     } else if (op == "binary.%") {
