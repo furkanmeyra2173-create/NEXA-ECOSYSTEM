@@ -3,16 +3,15 @@
 #include <cstddef>
 #include <string>
 #include <vector>
-
 namespace nexa {
 enum class BytecodeOp {
-    ConstantInt, ConstantString, ConstantBool, ConstantNull,
+    ConstantInt, ConstantFloat, ConstantString, ConstantBool, ConstantNull,
     Load, Store, Declare, Unary, Binary, Call,
-    LoadMember, StoreMember, LoadIndex, StoreIndex,
-    Parameter, Return
+    LoadMember, StoreMember, LoadIndex, StoreIndex, Parameter, Return
 };
 struct BytecodeInstruction {
     BytecodeOp opcode;
+    std::string operation;
     std::string result;
     std::vector<std::string> operands;
     std::size_t line{1};
@@ -24,10 +23,7 @@ struct BytecodeFunction {
     std::string return_type{"Void"};
     std::vector<BytecodeInstruction> code;
 };
-struct BytecodeType {
-    std::string name;
-    bool is_class{true};
-};
+struct BytecodeType { std::string name; bool is_class{true}; };
 struct BytecodeProgram {
     std::string name{"NEXA.module"};
     std::vector<BytecodeType> types;
