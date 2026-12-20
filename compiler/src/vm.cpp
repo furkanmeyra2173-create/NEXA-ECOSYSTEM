@@ -93,6 +93,7 @@ private:
     std::ostream& output_;
     std::size_t instruction_limit_;
     std::size_t recursion_limit_;
+    std::size_t values_per_frame_limit_;
     std::size_t executed_{0};
     std::unordered_map<std::string, const BytecodeFunction*> functions_;
     Locals globals_;
