@@ -83,7 +83,32 @@ int main() {
     expect_runtime_error("print(9223372036854775807 + 1);", "Integer overflow in addition");
     expect_runtime_error("print((-9223372036854775807 - 1) - 1);", "Integer overflow in subtraction");
     expect_runtime_error("print(3037000500 * 3037000500);", "Integer overflow in multiplication");
+    expect_runtime_error("print(-9223372036854775807 - 1);", "Integer overflow in negation");
     expect_runtime_error("print(10 / 0);", "Division by zero");
+
+    const auto expect_value_limit_error = [](const std::string& code, std::size_t limit,
+                                             const std::string& expected_message) {
+        nexa::Lexer limited_lexer(code);
+        nexa::Parser limited_parser(limited_lexer.scan());
+        const auto limited_parsed = limited_parser.parse();
+        require(limited_parsed.success(), "value-limit source parses");
+        nexa::SemanticAnalyzer limited_analyzer;
+        const auto limited_semantic = limited_analyzer.analyze(limited_parsed.declarations);
+        require(limited_semantic.success(), "value-limit source passes semantic analysis");
+        const auto limited_ir = nexa::IRLowerer{}.lower(limited_parsed.declarations);
+        const auto limited_bytecode = nexa::BytecodeGenerator{}.generate(limited_ir);
+        require(limited_bytecode.success(), "value-limit source generates bytecode");
+        std::ostringstream limited_output;
+        const auto limited_result = nexa::VirtualMachine{1000000, 256, limit}.execute(
+            limited_bytecode.program, limited_output);
+        require(!limited_result.success && !limited_result.errors.empty(),
+                "value limit produces a structured runtime error");
+        require(limited_result.errors.front().message == expected_message,
+                "value limit reports the expected resource boundary");
+    };
+    expect_value_limit_error("var a = 1; var b = 2;", 1, "Runtime global value limit exceeded");
+    expect_value_limit_error("func many() { var a = 1; var b = 2; } many();", 1,
+                             "Runtime value limit exceeded in function frame");
 
     std::cout << "All NEXA VM tests passed.\n";
     return 0;
