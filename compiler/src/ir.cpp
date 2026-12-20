@@ -123,6 +123,37 @@ private:
         case NodeKind::Block:
             for (const auto& child : node.children) lower_statement(child);
             return;
+        case NodeKind::IfStatement: {
+            if (node.children.size() < 2) return;
+            const auto condition = lower_expression(node.children[0]);
+            const auto branch = module_.functions.at(current_index_).instructions.size();
+            emit("jump.if.false", {}, {condition, "0"}, node.line, node.column);
+            lower_statement(node.children[1]);
+            if (node.children.size() > 2) {
+                const auto finish = module_.functions.at(current_index_).instructions.size();
+                emit("jump", {}, {"0"}, node.line, node.column);
+                auto& instructions = module_.functions.at(current_index_).instructions;
+                instructions[branch].operands[1] = std::to_string(instructions.size());
+                lower_statement(node.children[2]);
+                instructions[finish].operands[0] = std::to_string(instructions.size());
+            } else {
+                auto& instructions = module_.functions.at(current_index_).instructions;
+                instructions[branch].operands[1] = std::to_string(instructions.size());
+            }
+            return;
+        }
+        case NodeKind::WhileStatement: {
+            if (node.children.size() < 2) return;
+            const auto loop_start = module_.functions.at(current_index_).instructions.size();
+            const auto condition = lower_expression(node.children[0]);
+            const auto exit_jump = module_.functions.at(current_index_).instructions.size();
+            emit("jump.if.false", {}, {condition, "0"}, node.line, node.column);
+            lower_statement(node.children[1]);
+            emit("jump", {}, {std::to_string(loop_start)}, node.line, node.column);
+            auto& instructions = module_.functions.at(current_index_).instructions;
+            instructions[exit_jump].operands[1] = std::to_string(instructions.size());
+            return;
+        }
         case NodeKind::FunctionDeclaration: case NodeKind::ClassDeclaration: case NodeKind::ObjectDeclaration:
             return;
         default: (void)lower_expression(node); return;
