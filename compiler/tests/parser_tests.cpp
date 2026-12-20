@@ -35,6 +35,13 @@ int main() {
         require(result.declarations.size() == 2, "two type declarations");
     }
     {
+        const auto result = parse("var n = 0; while (n < 3) { n = n + 1; } if (n == 3) { print(n); } else { print(0); }");
+        require(result.success(), "if else and while statements parse");
+        require(result.declarations.size() == 3, "control flow statements become top-level AST nodes");
+        require(result.declarations[1].kind == nexa::NodeKind::WhileStatement, "while AST node");
+        require(result.declarations[2].kind == nexa::NodeKind::IfStatement, "if AST node");
+    }
+    {
         const auto result = parse("let = 42");
         require(!result.success(), "invalid declaration reports syntax error");
         require(!result.errors.empty() && result.errors[0].line == 1, "syntax error has source location");
