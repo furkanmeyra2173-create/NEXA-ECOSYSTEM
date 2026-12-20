@@ -58,6 +58,15 @@ int main() {
                 "direct return becomes a ReturnStatement");
     }
     {
+        const auto result = parse("var a = true || false && !false;");
+        require(result.success(), "logical operators parse");
+        const auto& expression = result.declarations[0].children.back();
+        require(expression.kind == nexa::NodeKind::BinaryExpression && expression.value == "||",
+                "logical OR has lower precedence than AND");
+        require(expression.children[1].kind == nexa::NodeKind::BinaryExpression &&
+                expression.children[1].value == "&&", "logical AND precedence is correct");
+    }
+    {
         const auto result = parse("let = 42");
         require(!result.success(), "invalid declaration reports syntax error");
         require(!result.errors.empty() && result.errors[0].line == 1, "syntax error has source location");
