@@ -1,6 +1,7 @@
 #pragma once
 #include "nexa/parser.hpp"
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace nexa {
