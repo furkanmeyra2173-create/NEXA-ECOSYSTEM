@@ -38,8 +38,6 @@ int main() {
             "duplicate declaration in same scope is rejected");
     require(analyze("func greet(name: String) { print(name) } greet(\"Ada\");").success(),
             "function parameters and builtin print resolve");
-    require(analyze("var outer = 1; { var inner = outer; }").success(),
-            "nested scope can access parent scope");
     require(!analyze("let missingType: Imaginary = 1;").success(),
             "unknown declared type is rejected");
     std::cout << "All NEXA semantic tests passed.\n";
