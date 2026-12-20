@@ -97,7 +97,8 @@ private:
         }
         Locals locals;
         for (std::size_t i = 0; i < args.size(); ++i) locals[fn.parameters[i]] = args[i];
-        for (std::size_t pc = 0; pc < fn.code.size(); ++pc) {\n            const auto& ins = fn.code[pc];
+        for (std::size_t pc = 0; pc < fn.code.size(); ++pc) {
+            const auto& ins = fn.code[pc];
             if (++executed_ > instruction_limit_) {
                 report(fn, ins, "Instruction execution limit exceeded"); return {};
             }
