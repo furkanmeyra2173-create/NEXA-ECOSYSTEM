@@ -1,44 +1,44 @@
 #include "nexa/ir.hpp"
 #include <sstream>
 #include <utility>
-
 namespace nexa {
 namespace {
 class Lowering {
 public:
     IRModule run(const std::vector<AstNode>& declarations) {
         module_.functions.push_back(IRFunction{"__module_init", {}, "Void", {}});
-        current_ = &module_.functions.back();
+        current_index_ = 0;
         for (const auto& node : declarations) {
             if (node.kind == NodeKind::FunctionDeclaration) lower_function(node);
-            else if (node.kind == NodeKind::ClassDeclaration || node.kind == NodeKind::ObjectDeclaration) {
+            else if (node.kind == NodeKind::ClassDeclaration || node.kind == NodeKind::ObjectDeclaration)
                 module_.types.push_back({node.value, node.kind == NodeKind::ClassDeclaration});
-            } else lower_statement(node);
+            else lower_statement(node);
         }
         emit("ret", {}, {}, 1, 1);
         return std::move(module_);
     }
 private:
     IRModule module_;
-    IRFunction* current_{nullptr};
+    std::size_t current_index_{0};
     std::size_t next_temp_{0};
-
     std::string temp() { return "%t" + std::to_string(next_temp_++); }
     void emit(std::string opcode, std::string result, std::vector<std::string> operands,
               std::size_t line, std::size_t column) {
-        current_->instructions.push_back({std::move(opcode), std::move(result),
-                                          std::move(operands), line, column});
+        module_.functions.at(current_index_).instructions.push_back(
+            {std::move(opcode), std::move(result), std::move(operands), line, column});
+    }
+    std::string emit_value(const std::string& opcode, const std::string& value, const AstNode& node) {
+        const auto result = temp();
+        emit(opcode, result, {value}, node.line, node.column);
+        return result;
     }
     std::string lower_expression(const AstNode& node) {
         switch (node.kind) {
         case NodeKind::NumberLiteral:
-            return emit_value("const.int", node.value, node);
-        case NodeKind::StringLiteral:
-            return emit_value("const.string", node.value, node);
-        case NodeKind::BooleanLiteral:
-            return emit_value("const.bool", node.value, node);
-        case NodeKind::NullLiteral:
-            return emit_value("const.null", "null", node);
+            return emit_value(node.value.find('.') == std::string::npos ? "const.int" : "const.float", node.value, node);
+        case NodeKind::StringLiteral: return emit_value("const.string", node.value, node);
+        case NodeKind::BooleanLiteral: return emit_value("const.bool", node.value, node);
+        case NodeKind::NullLiteral: return emit_value("const.null", "null", node);
         case NodeKind::Identifier: {
             const auto result = temp();
             emit("load", result, {node.value}, node.line, node.column);
@@ -106,11 +106,6 @@ private:
         default: return "undef";
         }
     }
-    std::string emit_value(const std::string& opcode, const std::string& value, const AstNode& node) {
-        const auto result = temp();
-        emit(opcode, result, {value}, node.line, node.column);
-        return result;
-    }
     void lower_statement(const AstNode& node) {
         switch (node.kind) {
         case NodeKind::VariableDeclaration: {
@@ -128,13 +123,9 @@ private:
         case NodeKind::Block:
             for (const auto& child : node.children) lower_statement(child);
             return;
-        case NodeKind::FunctionDeclaration:
-        case NodeKind::ClassDeclaration:
-        case NodeKind::ObjectDeclaration:
+        case NodeKind::FunctionDeclaration: case NodeKind::ClassDeclaration: case NodeKind::ObjectDeclaration:
             return;
-        default:
-            (void)lower_expression(node);
-            return;
+        default: (void)lower_expression(node); return;
         }
     }
     void lower_function(const AstNode& node) {
@@ -147,12 +138,23 @@ private:
             else if (child.kind == NodeKind::Block) body = &child;
         }
         module_.functions.push_back(std::move(function));
-        current_ = &module_.functions.back();
-        for (const auto& parameter : current_->parameters)
+        current_index_ = module_.functions.size() - 1;
+        for (const auto& parameter : module_.functions[current_index_].parameters)
             emit("parameter", {}, {parameter}, node.line, node.column);
-        if (body) lower_statement(*body);
-        emit("ret", {}, {}, node.line, node.column);
-        current_ = &module_.functions.front();
+        bool returned_expression = false;
+        if (body) {
+            for (std::size_t i = 0; i < body->children.size(); ++i) {
+                const auto& statement = body->children[i];
+                if (i + 1 == body->children.size() &&
+                    statement.kind == NodeKind::ExpressionStatement && !statement.children.empty()) {
+                    const auto value = lower_expression(statement.children[0]);
+                    emit("ret", {}, {value}, statement.line, statement.column);
+                    returned_expression = true;
+                } else lower_statement(statement);
+            }
+        }
+        if (!returned_expression) emit("ret", {}, {}, node.line, node.column);
+        current_index_ = 0;
     }
 };
 }
