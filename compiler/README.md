@@ -1,6 +1,6 @@
 # NEXA Compiler
 
-This is the C++20 bootstrap implementation for the NEXA Plus language.
+C++20 bootstrap implementation of NEXA Plus.
 
 ## Build and test
 
@@ -10,18 +10,24 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: bytecode generator foundation (0.5.0)
+## Current milestone: NEXA Virtual Machine (0.6.0)
 
-The compiler includes a lexer, AST parser, introductory semantic analysis,
-an initial three-address IR, and an IR-to-bytecode generation pass.
+The compiler pipeline now includes a lexer, parser, introductory semantic
+analysis, three-address IR, bytecode generation, and an initial interpreter
+for that bytecode.
 
-The bytecode generator maps supported IR operations to a defined instruction
-set: typed constants, variable loads/stores/declarations, unary and binary
-operations, function calls, member/index access, parameters, and returns.
-Each function receives its own instruction sequence with program-counter
-indices. Source line and column locations are retained for diagnostics.
-Unsupported IR operations are reported as generation errors rather than
-silently discarded.
+The VM currently executes:
+- Integer and floating-point constants
+- String, boolean, and null constants
+- Local variables, parameters, loads and stores
+- Unary plus, minus and logical-not
+- Numeric arithmetic, modulo and comparisons
+- String concatenation and equality comparisons
+- User-defined function calls and implicit return of a function's final expression
+- The built-in `print(...)` function
+
+The VM has configurable instruction and recursion limits. Runtime failures
+include function and source location information.
 
 ## CLI
 
@@ -30,36 +36,28 @@ silently discarded.
     nexa program.nexa --tokens
     nexa program.nexa --ir
     nexa program.nexa --bytecode
+    nexa program.nexa --run
     nexa --version
 
-The `--bytecode` option prints the generated NEXA bytecode listing after
-syntax and semantic validation.
+Example:
 
-## Important scope
-
-This milestone defines and emits a readable bytecode instruction listing.
-It does not yet serialize a stable binary bytecode file, execute bytecode,
-or provide a virtual machine, optimizer, or native machine-code backend.
-Those are separate follow-on milestones.
-
-The parser/IR currently support a deliberately small language subset.
-Control flow (if/loops), explicit return statements, richer type inference,
-and corresponding branch/stack instructions must be implemented before
-real-world programs can execute on a VM.
-
-## Syntax preview
-
-    let title: String = "NEXA Plus"
-    var version = 2
-
-    func add(a: Int, b: Int) -> Int {
-        a + b
+    let base: Int = 5
+    func double(value: Int) -> Int {
+        value * 2
     }
+    print(double(base))
 
-    class Player {
-        var health = 100
-    }
+Run it with `nexa program.nexa --run`; expected output is `10`.
 
-    object Settings {
-        let theme = "dark"
-    }
+## Current limitations
+
+This is the first executable VM milestone, not a complete language runtime.
+Control flow (if/loops), explicit return statements, closures, modules,
+object/member and index operations, garbage collection, binary bytecode
+serialization, optimization, and native machine-code generation are not
+implemented yet. Member/index bytecode currently produces a clear VM runtime
+error rather than silently doing nothing.
+
+The VM currently uses a register-like temporary representation in its
+bytecode interpreter. A compact, versioned binary bytecode format and a
+separate verified stack/register execution model are future milestones.
