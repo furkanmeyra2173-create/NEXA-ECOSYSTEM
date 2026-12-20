@@ -19,6 +19,7 @@ const std::unordered_map<std::string, BytecodeOp> opcode_map{
     {"call", BytecodeOp::Call}, {"load.member", BytecodeOp::LoadMember},
     {"store.member", BytecodeOp::StoreMember}, {"load.index", BytecodeOp::LoadIndex},
     {"store.index", BytecodeOp::StoreIndex}, {"parameter", BytecodeOp::Parameter},
+    {"jump", BytecodeOp::Jump}, {"jump.if.false", BytecodeOp::JumpIfFalse},
     {"ret", BytecodeOp::Return}
 };
 }
@@ -63,6 +64,8 @@ std::string_view bytecode_op_name(BytecodeOp opcode) {
     case BytecodeOp::LoadIndex: return "LOAD_INDEX";
     case BytecodeOp::StoreIndex: return "STORE_INDEX";
     case BytecodeOp::Parameter: return "PARAMETER";
+    case BytecodeOp::Jump: return "JUMP";
+    case BytecodeOp::JumpIfFalse: return "JUMP_IF_FALSE";
     case BytecodeOp::Return: return "RETURN";
     }
     return "UNKNOWN";
