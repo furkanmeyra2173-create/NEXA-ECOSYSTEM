@@ -34,7 +34,7 @@ int main() {
     require(has_call, "call IR operation maps to bytecode");
     require(has_return, "return IR operation maps to bytecode");
     const auto text = nexa::format_bytecode(generated.program);
-    require(text.find("NEXA BYTECODE 0.1") != std::string::npos, "bytecode header is emitted");
+    require(text.find("NEXA BYTECODE 0.2") != std::string::npos, "bytecode header is emitted");
     require(text.find("BINARY") != std::string::npos, "bytecode instructions are formatted");
     std::cout << "All NEXA bytecode generator tests passed.\n";
     return 0;
