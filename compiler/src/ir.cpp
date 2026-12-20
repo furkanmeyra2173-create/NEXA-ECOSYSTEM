@@ -1,0 +1,185 @@
+#include "nexa/ir.hpp"
+#include <sstream>
+#include <utility>
+
+namespace nexa {
+namespace {
+class Lowering {
+public:
+    IRModule run(const std::vector<AstNode>& declarations) {
+        module_.functions.push_back(IRFunction{"__module_init", {}, "Void", {}});
+        current_ = &module_.functions.back();
+        for (const auto& node : declarations) {
+            if (node.kind == NodeKind::FunctionDeclaration) lower_function(node);
+            else if (node.kind == NodeKind::ClassDeclaration || node.kind == NodeKind::ObjectDeclaration) {
+                module_.types.push_back({node.value, node.kind == NodeKind::ClassDeclaration});
+            } else lower_statement(node);
+        }
+        emit("ret", {}, {}, 1, 1);
+        return std::move(module_);
+    }
+private:
+    IRModule module_;
+    IRFunction* current_{nullptr};
+    std::size_t next_temp_{0};
+
+    std::string temp() { return "%t" + std::to_string(next_temp_++); }
+    void emit(std::string opcode, std::string result, std::vector<std::string> operands,
+              std::size_t line, std::size_t column) {
+        current_->instructions.push_back({std::move(opcode), std::move(result),
+                                          std::move(operands), line, column});
+    }
+    std::string lower_expression(const AstNode& node) {
+        switch (node.kind) {
+        case NodeKind::NumberLiteral:
+            return emit_value("const.int", node.value, node);
+        case NodeKind::StringLiteral:
+            return emit_value("const.string", node.value, node);
+        case NodeKind::BooleanLiteral:
+            return emit_value("const.bool", node.value, node);
+        case NodeKind::NullLiteral:
+            return emit_value("const.null", "null", node);
+        case NodeKind::Identifier: {
+            const auto result = temp();
+            emit("load", result, {node.value}, node.line, node.column);
+            return result;
+        }
+        case NodeKind::GroupingExpression:
+            return node.children.empty() ? "undef" : lower_expression(node.children[0]);
+        case NodeKind::UnaryExpression: {
+            if (node.children.empty()) return "undef";
+            const auto operand = lower_expression(node.children[0]);
+            const auto result = temp();
+            emit("unary." + node.value, result, {operand}, node.line, node.column);
+            return result;
+        }
+        case NodeKind::BinaryExpression: {
+            if (node.children.size() < 2) return "undef";
+            const auto left = lower_expression(node.children[0]);
+            const auto right = lower_expression(node.children[1]);
+            const auto result = temp();
+            emit("binary." + node.value, result, {left, right}, node.line, node.column);
+            return result;
+        }
+        case NodeKind::AssignmentExpression: {
+            if (node.children.size() < 2) return "undef";
+            const auto& target = node.children[0];
+            const auto value = lower_expression(node.children[1]);
+            if (target.kind == NodeKind::Identifier)
+                emit("store", {}, {target.value, value}, node.line, node.column);
+            else if (target.kind == NodeKind::MemberExpression && !target.children.empty()) {
+                const auto object = lower_expression(target.children[0]);
+                emit("store.member", {}, {object, target.value, value}, node.line, node.column);
+            } else if (target.kind == NodeKind::IndexExpression && target.children.size() == 2) {
+                const auto object = lower_expression(target.children[0]);
+                const auto index = lower_expression(target.children[1]);
+                emit("store.index", {}, {object, index, value}, node.line, node.column);
+            }
+            return value;
+        }
+        case NodeKind::CallExpression: {
+            if (node.children.empty()) return "undef";
+            std::vector<std::string> operands;
+            const auto& callee = node.children[0];
+            operands.push_back(callee.kind == NodeKind::Identifier ? callee.value : lower_expression(callee));
+            for (std::size_t i = 1; i < node.children.size(); ++i)
+                operands.push_back(lower_expression(node.children[i]));
+            const auto result = temp();
+            emit("call", result, std::move(operands), node.line, node.column);
+            return result;
+        }
+        case NodeKind::MemberExpression: {
+            if (node.children.empty()) return "undef";
+            const auto object = lower_expression(node.children[0]);
+            const auto result = temp();
+            emit("load.member", result, {object, node.value}, node.line, node.column);
+            return result;
+        }
+        case NodeKind::IndexExpression: {
+            if (node.children.size() < 2) return "undef";
+            const auto object = lower_expression(node.children[0]);
+            const auto index = lower_expression(node.children[1]);
+            const auto result = temp();
+            emit("load.index", result, {object, index}, node.line, node.column);
+            return result;
+        }
+        default: return "undef";
+        }
+    }
+    std::string emit_value(const std::string& opcode, const std::string& value, const AstNode& node) {
+        const auto result = temp();
+        emit(opcode, result, {value}, node.line, node.column);
+        return result;
+    }
+    void lower_statement(const AstNode& node) {
+        switch (node.kind) {
+        case NodeKind::VariableDeclaration: {
+            if (node.children.empty()) return;
+            std::string value = "undef";
+            std::size_t initializer = 1;
+            if (node.children.size() > 1 && node.children[1].kind == NodeKind::TypeReference) initializer = 2;
+            if (initializer < node.children.size()) value = lower_expression(node.children[initializer]);
+            emit("declare", {}, {node.value, node.children[0].value, value}, node.line, node.column);
+            return;
+        }
+        case NodeKind::ExpressionStatement:
+            if (!node.children.empty()) (void)lower_expression(node.children[0]);
+            return;
+        case NodeKind::Block:
+            for (const auto& child : node.children) lower_statement(child);
+            return;
+        case NodeKind::FunctionDeclaration:
+        case NodeKind::ClassDeclaration:
+        case NodeKind::ObjectDeclaration:
+            return;
+        default:
+            (void)lower_expression(node);
+            return;
+        }
+    }
+    void lower_function(const AstNode& node) {
+        IRFunction function;
+        function.name = node.value;
+        const AstNode* body = nullptr;
+        for (const auto& child : node.children) {
+            if (child.kind == NodeKind::Parameter) function.parameters.push_back(child.value);
+            else if (child.kind == NodeKind::TypeReference) function.return_type = child.value;
+            else if (child.kind == NodeKind::Block) body = &child;
+        }
+        module_.functions.push_back(std::move(function));
+        current_ = &module_.functions.back();
+        for (const auto& parameter : current_->parameters)
+            emit("parameter", {}, {parameter}, node.line, node.column);
+        if (body) lower_statement(*body);
+        emit("ret", {}, {}, node.line, node.column);
+        current_ = &module_.functions.front();
+    }
+};
+}
+IRModule IRLowerer::lower(const std::vector<AstNode>& declarations) {
+    return Lowering{}.run(declarations);
+}
+std::string format_ir(const IRModule& module) {
+    std::ostringstream out;
+    out << "module " << module.name << '\n';
+    for (const auto& type : module.types)
+        out << (type.is_class ? "class " : "object ") << type.name << '\n';
+    for (const auto& function : module.functions) {
+        out << "\nfunc @" << function.name << '(';
+        for (std::size_t i = 0; i < function.parameters.size(); ++i) {
+            if (i) out << ", ";
+            out << '%' << function.parameters[i];
+        }
+        out << ") -> " << function.return_type << " {\n";
+        for (const auto& instruction : function.instructions) {
+            out << "  ";
+            if (!instruction.result.empty()) out << instruction.result << " = ";
+            out << instruction.opcode;
+            for (const auto& operand : instruction.operands) out << ' ' << operand;
+            out << "  ; " << instruction.line << ':' << instruction.column << '\n';
+        }
+        out << "}\n";
+    }
+    return out.str();
+}
+}
