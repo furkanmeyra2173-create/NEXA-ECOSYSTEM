@@ -21,6 +21,8 @@ private:
     IRModule module_;
     std::size_t current_index_{0};
     std::size_t next_temp_{0};
+    struct LoopContext { std::vector<std::size_t> breaks; std::vector<std::size_t> continues; };
+    std::vector<LoopContext> loops_;
     std::string temp() { return "%t" + std::to_string(next_temp_++); }
     void emit(std::string opcode, std::string result, std::vector<std::string> operands,
               std::size_t line, std::size_t column) {
@@ -148,10 +150,46 @@ private:
             const auto condition = lower_expression(node.children[0]);
             const auto exit_jump = module_.functions.at(current_index_).instructions.size();
             emit("jump.if.false", {}, {condition, "0"}, node.line, node.column);
+            loops_.emplace_back();
             lower_statement(node.children[1]);
             emit("jump", {}, {std::to_string(loop_start)}, node.line, node.column);
+            const auto loop_end = module_.functions.at(current_index_).instructions.size();
             auto& instructions = module_.functions.at(current_index_).instructions;
-            instructions[exit_jump].operands[1] = std::to_string(instructions.size());
+            instructions[exit_jump].operands[1] = std::to_string(loop_end);
+            const auto context = std::move(loops_.back());
+            loops_.pop_back();
+            for (const auto jump : context.breaks) instructions[jump].operands[0] = std::to_string(loop_end);
+            for (const auto jump : context.continues) instructions[jump].operands[0] = std::to_string(loop_start);
+            return;
+        }
+        case NodeKind::ForStatement: {
+            if (node.children.size() < 4) return;
+            lower_statement(node.children[0]);
+            const auto loop_start = module_.functions.at(current_index_).instructions.size();
+            const auto condition = lower_expression(node.children[1]);
+            const auto exit_jump = module_.functions.at(current_index_).instructions.size();
+            emit("jump.if.false", {}, {condition, "0"}, node.line, node.column);
+            loops_.emplace_back();
+            lower_statement(node.children[3]);
+            const auto increment_start = module_.functions.at(current_index_).instructions.size();
+            lower_statement(node.children[2]);
+            emit("jump", {}, {std::to_string(loop_start)}, node.line, node.column);
+            const auto loop_end = module_.functions.at(current_index_).instructions.size();
+            auto& instructions = module_.functions.at(current_index_).instructions;
+            instructions[exit_jump].operands[1] = std::to_string(loop_end);
+            const auto context = std::move(loops_.back());
+            loops_.pop_back();
+            for (const auto jump : context.breaks) instructions[jump].operands[0] = std::to_string(loop_end);
+            for (const auto jump : context.continues) instructions[jump].operands[0] = std::to_string(increment_start);
+            return;
+        }
+        case NodeKind::BreakStatement:
+        case NodeKind::ContinueStatement: {
+            if (loops_.empty()) return;
+            const auto jump = module_.functions.at(current_index_).instructions.size();
+            emit("jump", {}, {"0"}, node.line, node.column);
+            if (node.kind == NodeKind::BreakStatement) loops_.back().breaks.push_back(jump);
+            else loops_.back().continues.push_back(jump);
             return;
         }
         case NodeKind::FunctionDeclaration: case NodeKind::ClassDeclaration: case NodeKind::ObjectDeclaration:
