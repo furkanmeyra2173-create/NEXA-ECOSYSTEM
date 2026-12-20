@@ -83,7 +83,7 @@ int main() {
     expect_runtime_error("print(9223372036854775807 + 1);", "Integer overflow in addition");
     expect_runtime_error("print((-9223372036854775807 - 1) - 1);", "Integer overflow in subtraction");
     expect_runtime_error("print(3037000500 * 3037000500);", "Integer overflow in multiplication");
-    expect_runtime_error("print(-9223372036854775807 - 1);", "Integer overflow in negation");
+    expect_runtime_error("print(-((-9223372036854775807) - 1));", "Integer overflow in negation");
     expect_runtime_error("print(10 / 0);", "Division by zero");
 
     const auto expect_value_limit_error = [](const std::string& code, std::size_t limit,
@@ -106,7 +106,7 @@ int main() {
         require(limited_result.errors.front().message == expected_message,
                 "value limit reports the expected resource boundary");
     };
-    expect_value_limit_error("var a = 1; var b = 2;", 1, "Runtime global value limit exceeded");
+    expect_value_limit_error("var a; var b;", 1, "Runtime global value limit exceeded");
     expect_value_limit_error("func many() { var a = 1; var b = 2; } many();", 1,
                              "Runtime value limit exceeded in function frame");
 
