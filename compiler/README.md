@@ -17,6 +17,8 @@ analysis, three-address IR, bytecode generation, and an initial interpreter
 for that bytecode.
 
 The VM currently executes:
+- `if` / `else` conditional branches
+- `while` loops
 - Integer and floating-point constants
 - String, boolean, and null constants
 - Local variables, parameters, loads and stores
@@ -52,7 +54,7 @@ Run it with `nexa program.nexa --run`; expected output is `10`.
 ## Current limitations
 
 This is the first executable VM milestone, not a complete language runtime.
-Control flow (if/loops), explicit return statements, closures, modules,
+Explicit return statements, closures, modules,
 object/member and index operations, garbage collection, binary bytecode
 serialization, optimization, and native machine-code generation are not
 implemented yet. Member/index bytecode currently produces a clear VM runtime
