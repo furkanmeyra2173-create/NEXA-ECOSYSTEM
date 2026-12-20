@@ -5,7 +5,7 @@
 
 namespace nexa {
 enum class NodeKind {
-    VariableDeclaration, FunctionDeclaration, ClassDeclaration, ObjectDeclaration, IfStatement, WhileStatement, ForStatement, BreakStatement, ContinueStatement,
+    VariableDeclaration, FunctionDeclaration, ClassDeclaration, ObjectDeclaration, IfStatement, WhileStatement, ForStatement, BreakStatement, ContinueStatement, ReturnStatement,
     Parameter, Block, ExpressionStatement, Identifier, TypeReference, NumberLiteral, StringLiteral,
     BooleanLiteral, NullLiteral, UnaryExpression, BinaryExpression, AssignmentExpression,
     CallExpression, MemberExpression, IndexExpression, GroupingExpression
