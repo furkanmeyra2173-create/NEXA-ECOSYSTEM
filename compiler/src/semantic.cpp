@@ -117,6 +117,14 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
         return;
     }
     case NodeKind::Block: analyze_block(node); return;
+    case NodeKind::IfStatement:
+        if (!node.children.empty()) (void)infer(node.children[0]);
+        for (std::size_t i = 1; i < node.children.size(); ++i) analyze_node(node.children[i]);
+        return;
+    case NodeKind::WhileStatement:
+        if (!node.children.empty()) (void)infer(node.children[0]);
+        if (node.children.size() > 1) analyze_node(node.children[1]);
+        return;
     case NodeKind::ExpressionStatement:
         if (!node.children.empty()) (void)infer(node.children[0]);
         return;
@@ -219,7 +227,9 @@ std::string SemanticAnalyzer::infer(const AstNode& node) {
     case NodeKind::Parameter:
     case NodeKind::Block:
     case NodeKind::ExpressionStatement:
-    case NodeKind::TypeReference: return "Void";
+    case NodeKind::TypeReference:
+    case NodeKind::IfStatement:
+    case NodeKind::WhileStatement: return "Void";
     }
     return "Any";
 }
