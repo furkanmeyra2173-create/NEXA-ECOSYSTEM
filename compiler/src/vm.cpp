@@ -75,8 +75,10 @@ bool equal_value(const RuntimeValue& a, const RuntimeValue& b) {
 class Executor {
 public:
     Executor(const BytecodeProgram& program, std::ostream& output,
-             std::size_t instruction_limit, std::size_t recursion_limit)
-        : output_(output), instruction_limit_(instruction_limit), recursion_limit_(recursion_limit) {
+             std::size_t instruction_limit, std::size_t recursion_limit,
+             std::size_t values_per_frame_limit)
+        : output_(output), instruction_limit_(instruction_limit), recursion_limit_(recursion_limit),
+          values_per_frame_limit_(values_per_frame_limit) {
         for (const auto& fn : program.functions) functions_.emplace(fn.name, &fn);
     }
     VMResult run() {
@@ -121,6 +123,11 @@ private:
             failed_ = true; return {};
         }
         Locals locals;
+        if (args.size() > values_per_frame_limit_) {
+            errors_.push_back({fn.name, 1, 1, "Runtime value limit exceeded in function frame"});
+            failed_ = true;
+            return {};
+        }
         for (std::size_t i = 0; i < args.size(); ++i) locals[fn.parameters[i]] = args[i];
         for (std::size_t pc = 0; pc < fn.code.size(); ++pc) {
             const auto& ins = fn.code[pc];
@@ -170,9 +177,13 @@ private:
                         ins.operands[1].rfind("__nexa_local_", 0) != 0) {
                         // Module globals live only in globals_; keeping a local
                         // copy would shadow later global assignments during loads.
-                        globals_[ins.operands[1]] = value;
+                        if (!globals_.contains(ins.operands[1]) && globals_.size() >= values_per_frame_limit_) {
+                            report(fn, ins, "Runtime global value limit exceeded");
+                        } else globals_[ins.operands[1]] = value;
                     } else {
-                        locals[ins.operands[1]] = value;
+                        if (!locals.contains(ins.operands[1]) && locals.size() >= values_per_frame_limit_) {
+                            report(fn, ins, "Runtime value limit exceeded in function frame");
+                        } else locals[ins.operands[1]] = value;
                     }
                 }
                 break;
@@ -195,9 +206,13 @@ private:
                 break;
             case BytecodeOp::Unary: {
                 const auto a = operand(0);
-                if (ins.operation == "unary.-" && is_number(a))
-                    value = std::holds_alternative<std::int64_t>(a)
-                        ? RuntimeValue{-std::get<std::int64_t>(a)} : RuntimeValue{-as_double(a)};
+                if (ins.operation == "unary.-" && is_number(a)) {
+                    if (const auto* integer = std::get_if<std::int64_t>(&a)) {
+                        if (*integer == std::numeric_limits<std::int64_t>::min())
+                            report(fn, ins, "Integer overflow in negation");
+                        else value = -*integer;
+                    } else value = -as_double(a);
+                }
                 else if (ins.operation == "unary.+" && is_number(a)) value = a;
                 else if (ins.operation == "unary.!") value = !truthy(a);
                 else report(fn, ins, "Invalid operand for unary operator");
@@ -299,7 +314,11 @@ private:
                 report(fn, ins, "Member and index operations are not supported by this VM version");
                 break;
             }
-            if (!ins.result.empty()) locals[ins.result] = value;
+            if (!ins.result.empty()) {
+                if (!locals.contains(ins.result) && locals.size() >= values_per_frame_limit_)
+                    report(fn, ins, "Runtime value limit exceeded in function frame");
+                else locals[ins.result] = value;
+            }
             if (failed_) return {};
         }
         return {};
@@ -315,9 +334,11 @@ std::string format_runtime_value(const RuntimeValue& value) {
     if (const auto* b = std::get_if<bool>(&value)) return *b ? "true" : "false";
     return std::get<std::string>(value);
 }
-VirtualMachine::VirtualMachine(std::size_t instruction_limit, std::size_t recursion_limit)
-    : instruction_limit_(instruction_limit), recursion_limit_(recursion_limit) {}
+VirtualMachine::VirtualMachine(std::size_t instruction_limit, std::size_t recursion_limit,
+                               std::size_t values_per_frame_limit)
+    : instruction_limit_(instruction_limit), recursion_limit_(recursion_limit),
+      values_per_frame_limit_(values_per_frame_limit) {}
 VMResult VirtualMachine::execute(const BytecodeProgram& program, std::ostream& output) const {
-    return Executor(program, output, instruction_limit_, recursion_limit_).run();
+    return Executor(program, output, instruction_limit_, recursion_limit_, values_per_frame_limit_).run();
 }
 }
