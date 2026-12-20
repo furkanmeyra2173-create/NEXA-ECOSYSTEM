@@ -211,11 +211,13 @@ AstNode Parser::assignment() {
 
 int Parser::precedence(TokenKind kind) {
     switch (kind) {
-        case TokenKind::EqualEqual: case TokenKind::BangEqual: return 2;
+        case TokenKind::OrOr: return 1;
+        case TokenKind::AndAnd: return 2;
+        case TokenKind::EqualEqual: case TokenKind::BangEqual: return 3;
         case TokenKind::Less: case TokenKind::LessEqual:
-        case TokenKind::Greater: case TokenKind::GreaterEqual: return 3;
-        case TokenKind::Plus: case TokenKind::Minus: return 4;
-        case TokenKind::Star: case TokenKind::Slash: case TokenKind::Percent: return 5;
+        case TokenKind::Greater: case TokenKind::GreaterEqual: return 4;
+        case TokenKind::Plus: case TokenKind::Minus: return 5;
+        case TokenKind::Star: case TokenKind::Slash: case TokenKind::Percent: return 6;
         default: return 0;
     }
 }
