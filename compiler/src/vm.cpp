@@ -140,8 +140,8 @@ private:
                 if (ins.operands.size() < 3) report(fn, ins, "Malformed DECLARE instruction");
                 else {
                     value = resolve(ins.operands[2], locals, fn, ins);
-                    locals[ins.operands[0]] = value;
-                    if (fn.name == "__module_init") globals_[ins.operands[0]] = value;
+                    locals[ins.operands[1]] = value;
+                    if (fn.name == "__module_init") globals_[ins.operands[1]] = value;
                 }
                 break;
             case BytecodeOp::Store:
