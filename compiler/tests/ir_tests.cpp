@@ -3,18 +3,17 @@
 #include "nexa/parser.hpp"
 #include <cstdlib>
 #include <iostream>
+#include <string>
 #include <string_view>
-
 namespace {
 void require(bool condition, std::string_view message) {
-    if (!condition) { std::cerr << "FAILED: " << message << '\\n'; std::exit(1); }
+    if (!condition) { std::cerr << "FAILED: " << message << '\n'; std::exit(1); }
 }
 }
 int main() {
     const std::string source =
         "let start: Int = 2; var total = start + 3; "
-        "func add(a: Int, b: Int) -> Int { a + b } "
-        "print(total);";
+        "func add(a: Int, b: Int) -> Int { a + b } print(total);";
     nexa::Lexer lexer(source);
     nexa::Parser parser(lexer.scan());
     const auto parsed = parser.parse();
@@ -33,9 +32,9 @@ int main() {
     require(has_add, "arithmetic is lowered to three-address IR");
     require(has_call, "function calls are lowered");
     require(has_declare, "variable declarations are lowered");
-    const auto text = nexa::format_ir(module);
-    require(text.find("func @add") != std::string::npos, "IR formatter prints functions");
-    require(text.find("binary.+") != std::string::npos, "IR formatter prints instructions");
+    const auto rendered = nexa::format_ir(module);
+    require(rendered.find("func @add") != std::string::npos, "IR formatter prints functions");
+    require(rendered.find("binary.+") != std::string::npos, "IR formatter prints instructions");
     std::cout << "All NEXA IR tests passed.\n";
     return 0;
 }
