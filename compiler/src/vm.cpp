@@ -142,7 +142,9 @@ private:
                 else {
                     value = resolve(ins.operands[2], locals, fn, ins);
                     locals[ins.operands[1]] = value;
-                    if (fn.name == "__module_init") globals_[ins.operands[1]] = value;
+                    if (fn.name == "__module_init" &&
+                        ins.operands[1].rfind("__nexa_local_", 0) != 0)
+                        globals_[ins.operands[1]] = value;
                 }
                 break;
             case BytecodeOp::Store:
