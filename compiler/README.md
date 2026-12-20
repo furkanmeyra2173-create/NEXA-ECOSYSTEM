@@ -10,7 +10,7 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: NEXA Virtual Machine (0.6.0)
+## Current milestone: NEXA Control Flow and Virtual Machine (0.7.0)
 
 The compiler pipeline now includes a lexer, parser, introductory semantic
 analysis, three-address IR, bytecode generation, and an initial interpreter
