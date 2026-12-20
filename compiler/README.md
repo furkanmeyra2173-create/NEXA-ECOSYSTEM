@@ -10,7 +10,7 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: NEXA Explicit Return and Virtual Machine (0.9.0)
+## Current milestone: NEXA Logical Operators and Short-Circuit Evaluation (1.0.0)
 
 The compiler pipeline now includes a lexer, parser, introductory semantic
 analysis, three-address IR, bytecode generation, and an initial interpreter
@@ -18,12 +18,15 @@ for that bytecode.
 
 The VM currently executes:
 - `if` / `else` conditional branches
+- Boolean `&&` (AND), `||` (OR), and `!` (NOT) operators
+- Short-circuit evaluation: skipped right-hand expressions are never executed
+- Boolean-only logical operands and control-flow conditions
 - `while` and C-style `for` loops
 - `break` and `continue` with correct nested-loop targets
 - Integer and floating-point constants
 - String, boolean, and null constants
 - Local variables, parameters, loads and stores
-- Unary plus, minus and logical-not
+- Unary plus and minus (logical NOT is part of the Boolean operator set)
 - Numeric arithmetic, modulo and comparisons
 - String concatenation and equality comparisons
 - User-defined function calls
