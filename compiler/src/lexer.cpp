@@ -9,7 +9,7 @@ const std::unordered_map<std::string_view, TokenKind> keywords{
     {"func", TokenKind::Func}, {"function", TokenKind::Function},
     {"class", TokenKind::Class}, {"object", TokenKind::Object},
     {"true", TokenKind::True}, {"false", TokenKind::False},
-    {"null", TokenKind::Null}
+    {"null", TokenKind::Null}, {"if", TokenKind::If}, {"else", TokenKind::Else}, {"while", TokenKind::While}
 };
 bool is_alpha(char c) {
     return std::isalpha(static_cast<unsigned char>(c)) != 0 || c == '_';
@@ -128,6 +128,9 @@ std::string_view token_kind_name(TokenKind kind) {
     case TokenKind::True: return "True";
     case TokenKind::False: return "False";
     case TokenKind::Null: return "Null";
+    case TokenKind::If: return "If";
+    case TokenKind::Else: return "Else";
+    case TokenKind::While: return "While";
     case TokenKind::LeftParen: return "LeftParen";
     case TokenKind::RightParen: return "RightParen";
     case TokenKind::LeftBrace: return "LeftBrace";
