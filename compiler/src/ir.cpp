@@ -1,6 +1,7 @@
 #include "nexa/ir.hpp"
 #include <sstream>
 #include <utility>
+#include <unordered_map>
 namespace nexa {
 namespace {
 class Lowering {
@@ -8,6 +9,7 @@ public:
     IRModule run(const std::vector<AstNode>& declarations) {
         module_.functions.push_back(IRFunction{"__module_init", {}, "Void", {}});
         current_index_ = 0;
+        scopes_.emplace_back();
         for (const auto& node : declarations) {
             if (node.kind == NodeKind::FunctionDeclaration) lower_function(node);
             else if (node.kind == NodeKind::ClassDeclaration || node.kind == NodeKind::ObjectDeclaration)
@@ -23,6 +25,20 @@ private:
     std::size_t next_temp_{0};
     struct LoopContext { std::vector<std::size_t> breaks; std::vector<std::size_t> continues; };
     std::vector<LoopContext> loops_;
+    std::vector<std::unordered_map<std::string, std::string>> scopes_;
+    std::size_t next_local_{0};
+    std::string bind_variable(const std::string& name, bool global = false) {
+        const auto internal = global ? name : "__nexa_local_" + std::to_string(next_local_++) + "_" + name;
+        scopes_.back()[name] = internal;
+        return internal;
+    }
+    std::string resolve_variable(const std::string& name) const {
+        for (auto it = scopes_.rbegin(); it != scopes_.rend(); ++it) {
+            const auto found = it->find(name);
+            if (found != it->end()) return found->second;
+        }
+        return name;
+    }
     std::string temp() { return "%t" + std::to_string(next_temp_++); }
     void emit(std::string opcode, std::string result, std::vector<std::string> operands,
               std::size_t line, std::size_t column) {
@@ -43,7 +59,7 @@ private:
         case NodeKind::NullLiteral: return emit_value("const.null", "null", node);
         case NodeKind::Identifier: {
             const auto result = temp();
-            emit("load", result, {node.value}, node.line, node.column);
+            emit("load", result, {resolve_variable(node.value)}, node.line, node.column);
             return result;
         }
         case NodeKind::GroupingExpression:
@@ -109,7 +125,7 @@ private:
             const auto& target = node.children[0];
             const auto value = lower_expression(node.children[1]);
             if (target.kind == NodeKind::Identifier)
-                emit("store", {}, {target.value, value}, node.line, node.column);
+                emit("store", {}, {resolve_variable(target.value), value}, node.line, node.column);
             else if (target.kind == NodeKind::MemberExpression && !target.children.empty()) {
                 const auto object = lower_expression(target.children[0]);
                 emit("store.member", {}, {object, target.value, value}, node.line, node.column);
@@ -157,14 +173,18 @@ private:
             std::size_t initializer = 1;
             if (node.children.size() > 1 && node.children[1].kind == NodeKind::TypeReference) initializer = 2;
             if (initializer < node.children.size()) value = lower_expression(node.children[initializer]);
-            emit("declare", {}, {node.value, node.children[0].value, value}, node.line, node.column);
+            const bool global = current_index_ == 0 && scopes_.size() == 1;
+            const auto storage_name = bind_variable(node.children[0].value, global);
+            emit("declare", {}, {node.value, storage_name, value}, node.line, node.column);
             return;
         }
         case NodeKind::ExpressionStatement:
             if (!node.children.empty()) (void)lower_expression(node.children[0]);
             return;
         case NodeKind::Block:
+            scopes_.emplace_back();
             for (const auto& child : node.children) lower_statement(child);
+            scopes_.pop_back();
             return;
         case NodeKind::IfStatement: {
             if (node.children.size() < 2) return;
@@ -205,6 +225,7 @@ private:
         }
         case NodeKind::ForStatement: {
             if (node.children.size() < 4) return;
+            scopes_.emplace_back();
             lower_statement(node.children[0]);
             const auto loop_start = module_.functions.at(current_index_).instructions.size();
             const auto condition = lower_expression(node.children[1]);
@@ -222,6 +243,7 @@ private:
             loops_.pop_back();
             for (const auto jump : context.breaks) instructions[jump].operands[0] = std::to_string(loop_end);
             for (const auto jump : context.continues) instructions[jump].operands[0] = std::to_string(increment_start);
+            scopes_.pop_back();
             return;
         }
         case NodeKind::ReturnStatement: {
@@ -257,8 +279,11 @@ private:
         }
         module_.functions.push_back(std::move(function));
         current_index_ = module_.functions.size() - 1;
-        for (const auto& parameter : module_.functions[current_index_].parameters)
-            emit("parameter", {}, {parameter}, node.line, node.column);
+        scopes_.emplace_back();
+        for (const auto& parameter : module_.functions[current_index_].parameters) {
+            const auto storage_name = bind_variable(parameter);
+            emit("parameter", {}, {storage_name}, node.line, node.column);
+        }
         bool returned_expression = false;
         if (body) {
             for (std::size_t i = 0; i < body->children.size(); ++i) {
@@ -272,6 +297,7 @@ private:
             }
         }
         if (!returned_expression) emit("ret", {}, {}, node.line, node.column);
+        scopes_.pop_back();
         current_index_ = 0;
     }
 };
