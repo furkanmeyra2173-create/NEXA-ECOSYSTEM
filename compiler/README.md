@@ -26,6 +26,7 @@ The VM currently executes:
 - Integer and floating-point constants
 - String, boolean, and null constants
 - Function-local variables and parameters, with local shadowing of global names
+- Lexical block scopes: nested declarations use independent storage and do not overwrite outer variables
 - Mutation of module-level `var` values from called functions
 - Local-first assignment resolution: function locals are updated before module globals
 - Unary plus and minus (logical NOT is part of the Boolean operator set)
@@ -61,7 +62,7 @@ Run it with `nexa program.nexa --run`; expected output is `10`.
 ## Current limitations
 
 This is the first executable VM milestone, not a complete language runtime.
-Closures, modules, nested block-scope storage,
+Closures, modules,
 object/member and index operations, garbage collection, binary bytecode
 serialization, optimization, and native machine-code generation are not
 implemented yet. Member/index bytecode currently produces a clear VM runtime
