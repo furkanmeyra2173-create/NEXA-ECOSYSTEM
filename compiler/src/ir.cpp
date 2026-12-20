@@ -280,8 +280,10 @@ private:
         module_.functions.push_back(std::move(function));
         current_index_ = module_.functions.size() - 1;
         scopes_.emplace_back();
-        for (const auto& parameter : module_.functions[current_index_].parameters) {
+        for (std::size_t i = 0; i < module_.functions[current_index_].parameters.size(); ++i) {
+            const auto parameter = module_.functions[current_index_].parameters[i];
             const auto storage_name = bind_variable(parameter);
+            module_.functions[current_index_].parameters[i] = storage_name;
             emit("parameter", {}, {storage_name}, node.line, node.column);
         }
         bool returned_expression = false;
