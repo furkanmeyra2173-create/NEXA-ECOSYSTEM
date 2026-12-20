@@ -28,6 +28,8 @@ private:
     std::vector<std::unordered_map<std::string, Symbol>> scopes_;
     SemanticResult result_;
     std::size_t loop_depth_{0};
+    bool in_function_{false};
+    std::string current_return_type_{"Void"};
     void push_scope();
     void pop_scope();
     bool declare(const std::string& name, Symbol symbol, const AstNode& node);
