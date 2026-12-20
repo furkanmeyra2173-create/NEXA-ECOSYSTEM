@@ -194,13 +194,27 @@ std::string SemanticAnalyzer::infer(const AstNode& node) {
         }
         return symbol->function ? "Function" : symbol->type;
     }
-    case NodeKind::UnaryExpression:
+    case NodeKind::UnaryExpression: {
         if (node.children.empty()) return "Any";
-        return infer(node.children[0]);
+        const auto operand = infer(node.children[0]);
+        if (node.value == "!") {
+            if (operand != "Bool" && operand != "Any")
+                report(node, "Logical operator '!' requires a Bool operand, got " + operand + ".");
+            return "Bool";
+        }
+        if (!is_numeric(operand) && operand != "Any")
+            report(node, "Unary operator '" + node.value + "' requires a numeric operand, got " + operand + ".");
+        return operand;
+    }
     case NodeKind::BinaryExpression: {
         if (node.children.size() < 2) return "Any";
         const auto left = infer(node.children[0]);
         const auto right = infer(node.children[1]);
+        if (node.value == "&&" || node.value == "||") {
+            if ((left != "Bool" && left != "Any") || (right != "Bool" && right != "Any"))
+                report(node, "Logical operator '" + node.value + "' requires Bool operands, got " + left + " and " + right + ".");
+            return "Bool";
+        }
         if (node.value == "==" || node.value == "!=" || node.value == "<" ||
             node.value == "<=" || node.value == ">" || node.value == ">=") return "Bool";
         if (node.value == "+" && left == "String" && right == "String") return "String";
