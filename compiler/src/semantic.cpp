@@ -41,6 +41,8 @@ SemanticResult SemanticAnalyzer::analyze(const std::vector<AstNode>& declaration
     result_ = {};
     scopes_.clear();
     loop_depth_ = 0;
+    in_function_ = false;
+    current_return_type_ = "Void";
     push_scope();
     // Register type names first so declarations can refer to types declared later.
     for (const auto& node : declarations) {
@@ -100,7 +102,11 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
                 report(parameter->children[0], "Unknown parameter type '" + parameter->children[0].value + "'.");
         declare(node.value, Symbol{"Function", false, true, parameter_types, return_type}, node);
         const auto enclosing_loop_depth = loop_depth_;
+        const auto enclosing_in_function = in_function_;
+        const auto enclosing_return_type = current_return_type_;
         loop_depth_ = 0;
+        in_function_ = true;
+        current_return_type_ = return_type;
         push_scope();
         for (std::size_t i = 0; i < parameters.size(); ++i) {
             const auto& parameter = *parameters[i];
@@ -109,6 +115,8 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
         if (body) analyze_block(*body, false);
         pop_scope();
         loop_depth_ = enclosing_loop_depth;
+        in_function_ = enclosing_in_function;
+        current_return_type_ = enclosing_return_type;
         return;
     }
     case NodeKind::ClassDeclaration:
@@ -145,6 +153,22 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
     case NodeKind::ContinueStatement:
         if (loop_depth_ == 0)
             report(node, "'" + node.value + "' can only be used inside a loop.");
+        return;
+    case NodeKind::ReturnStatement:
+        if (!in_function_) {
+            report(node, "'return' can only be used inside a function.");
+            return;
+        }
+        if (node.children.empty()) {
+            if (current_return_type_ != "Void")
+                report(node, "A function returning " + current_return_type_ + " must return a value.");
+        } else {
+            const auto actual = infer(node.children[0]);
+            if (current_return_type_ == "Void")
+                report(node, "A Void function cannot return a value.");
+            else if (!compatible(current_return_type_, actual))
+                report(node.children[0], "Return type mismatch: expected " + current_return_type_ + ", got " + actual + ".");
+        }
         return;
     case NodeKind::ExpressionStatement:
         if (!node.children.empty()) (void)infer(node.children[0]);
@@ -253,7 +277,8 @@ std::string SemanticAnalyzer::infer(const AstNode& node) {
     case NodeKind::WhileStatement:
     case NodeKind::ForStatement:
     case NodeKind::BreakStatement:
-    case NodeKind::ContinueStatement: return "Void";
+    case NodeKind::ContinueStatement:
+    case NodeKind::ReturnStatement: return "Void";
     }
     return "Any";
 }
