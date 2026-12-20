@@ -44,6 +44,17 @@ int main() {
     require(!analyze("continue;").success(), "continue outside a loop is rejected");
     require(!analyze("while (true) { func invalid() { break; } }").success(),
             "loop control cannot escape into a nested function");
+    require(analyze("func pick(n: Int) -> Int { if (n > 0) { return n; } return 0; }").success(),
+            "typed functions accept compatible explicit return values");
+    require(analyze("func stop() { return; }").success(),
+            "Void functions accept valueless return");
+    require(!analyze("return 1;").success(), "return outside a function is rejected");
+    require(!analyze("func wrong() -> Int { return; }").success(),
+            "non-Void functions reject valueless return");
+    require(!analyze("func wrong() -> Int { return \"text\"; }").success(),
+            "return type mismatch is rejected");
+    require(!analyze("func wrong() { return 1; }").success(),
+            "Void functions reject returned values");
     require(!analyze("let missingType: Imaginary = 1;").success(),
             "unknown declared type is rejected");
     std::cout << "All NEXA semantic tests passed.\n";
