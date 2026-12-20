@@ -130,11 +130,19 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
     }
     case NodeKind::Block: analyze_block(node); return;
     case NodeKind::IfStatement:
-        if (!node.children.empty()) (void)infer(node.children[0]);
+        if (!node.children.empty()) {
+            const auto condition = infer(node.children[0]);
+            if (condition != "Bool" && condition != "Any")
+                report(node.children[0], "An if condition must be Bool, got " + condition + ".");
+        }
         for (std::size_t i = 1; i < node.children.size(); ++i) analyze_node(node.children[i]);
         return;
     case NodeKind::WhileStatement:
-        if (!node.children.empty()) (void)infer(node.children[0]);
+        if (!node.children.empty()) {
+            const auto condition = infer(node.children[0]);
+            if (condition != "Bool" && condition != "Any")
+                report(node.children[0], "A while condition must be Bool, got " + condition + ".");
+        }
         ++loop_depth_;
         if (node.children.size() > 1) analyze_node(node.children[1]);
         --loop_depth_;
@@ -142,7 +150,11 @@ void SemanticAnalyzer::analyze_node(const AstNode& node) {
     case NodeKind::ForStatement:
         push_scope();
         if (!node.children.empty()) analyze_node(node.children[0]);
-        if (node.children.size() > 1) (void)infer(node.children[1]);
+        if (node.children.size() > 1) {
+            const auto condition = infer(node.children[1]);
+            if (condition != "Bool" && condition != "Any")
+                report(node.children[1], "A for condition must be Bool, got " + condition + ".");
+        }
         if (node.children.size() > 2) analyze_node(node.children[2]);
         ++loop_depth_;
         if (node.children.size() > 3) analyze_node(node.children[3]);
