@@ -151,9 +151,17 @@ private:
                 if (ins.operands.size() < 2) report(fn, ins, "Malformed STORE instruction");
                 else {
                     value = resolve(ins.operands[1], locals, fn, ins);
-                    if (locals.contains(ins.operands[0])) locals[ins.operands[0]] = value;
-                    else if (globals_.contains(ins.operands[0])) globals_[ins.operands[0]] = value;
-                    else report(fn, ins, "Assignment to unknown variable '" + ins.operands[0] + "'");
+                    const auto& target_name = ins.operands[0];
+                    if (target_name.rfind("__nexa_local_", 0) == 0) {
+                        if (locals.contains(target_name)) locals[target_name] = value;
+                        else report(fn, ins, "Assignment to unknown local variable '" + target_name + "'");
+                    } else if (globals_.contains(target_name)) {
+                        globals_[target_name] = value;
+                    } else if (locals.contains(target_name)) {
+                        locals[target_name] = value;
+                    } else {
+                        report(fn, ins, "Assignment to unknown variable '" + target_name + "'");
+                    }
                 }
                 break;
             case BytecodeOp::Unary: {
