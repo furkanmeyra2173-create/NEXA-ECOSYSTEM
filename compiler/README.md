@@ -8,26 +8,35 @@ Requirements: CMake 3.20+ and a C++20 compiler.
 
     cmake -S compiler -B build
     cmake --build build --config Release
-    ctest --test-dir build --output-on-failure
+    ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: lexer + parser + semantic analysis (0.3.0)
+## Current milestone: IR foundation (0.4.0)
 
-The lexer recognizes the initial NEXA keywords, identifiers, numeric and string
-literals, punctuation, operators, and line comments. The parser builds an
-abstract syntax tree (AST) for variable declarations, functions and parameters,
-class/object declarations, blocks, calls, member/index access, assignments,
-unary expressions, and arithmetic/comparison expressions.
+The compiler currently includes a lexer, AST parser, introductory semantic
+analysis, and an initial three-address intermediate representation (IR).
 
-The semantic analyzer adds lexical scopes, duplicate and undefined-name checks, `let` immutability, assignment and initializer type compatibility, declared-type validation, function parameter type checks, and function call arity checks. Primitive types currently include `Int`, `Float`, `Number`, `String`, `Bool`/`Boolean`, `Any`, and `Void`; `print(...)` is the first built-in function. Type inference is intentionally introductory and will be expanded as the language grammar grows.\n\nThe CLI supports:
+The IR lowering pass converts supported declarations and expressions into
+explicit instructions: constants, loads/stores, unary and binary operations,
+function calls, member/index access, parameter declarations, and returns.
+Top-level executable statements are placed in a generated
+`__module_init` function. Class and object declarations are recorded as
+module type declarations.
+
+The IR is an initial compiler-internal representation. It is not yet a
+bytecode format, virtual machine, optimizer, or native machine-code backend.
+Control-flow constructs and return statements will be added to the language
+before the IR grows basic blocks and control-flow edges.
+
+## CLI
 
     nexa program.nexa
     nexa program.nexa --ast
     nexa program.nexa --tokens
+    nexa program.nexa --ir
     nexa --version
 
-The default mode checks syntax and reports source line/column diagnostics.
-This milestone does not yet perform type checking, execute code, emit bytecode,
-or generate native machine code.
+The default mode runs syntax and semantic checks. The `--ir` option prints
+the lowered intermediate representation after those checks pass.
 
 ## Syntax preview
 
@@ -46,6 +55,6 @@ or generate native machine code.
         let theme = "dark"
     }
 
-This is the initial grammar surface; language semantics and additional
-statements (such as conditionals, loops, and returns) will be introduced in
-subsequent milestones.
+This is an early grammar surface. Conditional statements, loops, return
+statements, richer type inference, bytecode, and native code generation remain
+future milestones.
