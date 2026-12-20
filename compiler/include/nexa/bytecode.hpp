@@ -7,7 +7,7 @@ namespace nexa {
 enum class BytecodeOp {
     ConstantInt, ConstantFloat, ConstantString, ConstantBool, ConstantNull,
     Load, Store, Declare, Unary, Binary, Call,
-    LoadMember, StoreMember, LoadIndex, StoreIndex, Parameter, Return
+    LoadMember, StoreMember, LoadIndex, StoreIndex, Parameter, Jump, JumpIfFalse, Return
 };
 struct BytecodeInstruction {
     BytecodeOp opcode;
