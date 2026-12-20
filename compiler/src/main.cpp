@@ -1,3 +1,4 @@
+#include "nexa/bytecode.hpp"
 #include "nexa/ir.hpp"
 #include "nexa/lexer.hpp"
 #include "nexa/parser.hpp"
@@ -18,16 +19,17 @@ void print_node(const nexa::AstNode& node, int depth) {
 }
 int main(int argc, char* argv[]) {
     if (argc == 2 && std::string(argv[1]) == "--version") {
-        std::cout << "NEXA Compiler 0.4.0 (C++20 bootstrap)\n";
+        std::cout << "NEXA Compiler 0.5.0 (C++20 bootstrap)\n";
         return 0;
     }
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: nexa <file.nexa> [--check|--ast|--tokens|--ir] | nexa --version\n";
+        std::cerr << "Usage: nexa <file.nexa> [--check|--ast|--tokens|--ir|--bytecode] | nexa --version\n";
         return 2;
     }
     const std::string filename = argv[1];
     const std::string mode = argc == 3 ? argv[2] : "--check";
-    if (mode != "--check" && mode != "--ast" && mode != "--tokens" && mode != "--ir") {
+    if (mode != "--check" && mode != "--ast" && mode != "--tokens" &&
+        mode != "--ir" && mode != "--bytecode") {
         std::cerr << "error: unknown option: " << mode << '\n';
         return 2;
     }
@@ -64,9 +66,21 @@ int main(int argc, char* argv[]) {
     }
     if (mode == "--ast") {
         for (const auto& node : result.declarations) print_node(node, 0);
-    } else if (mode == "--ir") {
-        const auto module = nexa::IRLowerer{}.lower(result.declarations);
-        std::cout << nexa::format_ir(module);
+    } else if (mode == "--ir" || mode == "--bytecode") {
+        const auto ir = nexa::IRLowerer{}.lower(result.declarations);
+        if (mode == "--ir") {
+            std::cout << nexa::format_ir(ir);
+        } else {
+            const auto generated = nexa::BytecodeGenerator{}.generate(ir);
+            if (!generated.success()) {
+                for (const auto& error : generated.errors)
+                    std::cerr << filename << ':' << error.line << ':' << error.column
+                              << ": bytecode error in " << error.function << ": "
+                              << error.message << " (" << error.opcode << ")\n";
+                return 1;
+            }
+            std::cout << nexa::format_bytecode(generated.program);
+        }
         return 0;
     }
     std::cout << "Syntax and semantic checks OK: " << result.declarations.size()
