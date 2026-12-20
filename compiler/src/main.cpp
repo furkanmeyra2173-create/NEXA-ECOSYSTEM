@@ -10,29 +10,29 @@ void print_node(const nexa::AstNode& node, int depth) {
     std::cout << std::string(static_cast<std::size_t>(depth * 2), ' ')
               << nexa::node_kind_name(node.kind);
     if (!node.value.empty()) std::cout << " [" << node.value << "]";
-    std::cout << '\\n';
+    std::cout << '\n';
     for (const auto& child : node.children) print_node(child, depth + 1);
 }
 }
 
 int main(int argc, char* argv[]) {
     if (argc == 2 && std::string(argv[1]) == "--version") {
-        std::cout << "NEXA Compiler 0.2.0 (C++20 bootstrap)\\n";
+        std::cout << "NEXA Compiler 0.2.0 (C++20 bootstrap)\n";
         return 0;
     }
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: nexa <file.nexa> [--ast|--tokens] | nexa --version\\n";
+        std::cerr << "Usage: nexa <file.nexa> [--ast|--tokens] | nexa --version\n";
         return 2;
     }
     const std::string filename = argv[1];
     const std::string mode = argc == 3 ? argv[2] : "--check";
     if (mode != "--check" && mode != "--ast" && mode != "--tokens") {
-        std::cerr << "error: unknown option: " << mode << '\\n';
+        std::cerr << "error: unknown option: " << mode << '\n';
         return 2;
     }
     std::ifstream input(filename, std::ios::binary);
     if (!input) {
-        std::cerr << "error: cannot open source file: " << filename << '\\n';
+        std::cerr << "error: cannot open source file: " << filename << '\n';
         return 2;
     }
     const std::string source{std::istreambuf_iterator<char>(input),
@@ -42,7 +42,7 @@ int main(int argc, char* argv[]) {
     if (mode == "--tokens") {
         for (const auto& token : tokens) {
             std::cout << token.line << ':' << token.column << "  "
-                      << nexa::token_kind_name(token.kind) << "  " << token.lexeme << '\\n';
+                      << nexa::token_kind_name(token.kind) << "  " << token.lexeme << '\n';
         }
         return 0;
     }
@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
     if (!result.success()) {
         for (const auto& error : result.errors) {
             std::cerr << filename << ':' << error.line << ':' << error.column
-                      << ": error: " << error.message << '\\n';
+                      << ": error: " << error.message << '\n';
         }
         return 1;
     }
@@ -59,6 +59,6 @@ int main(int argc, char* argv[]) {
         for (const auto& node : result.declarations) print_node(node, 0);
     }
     std::cout << "Syntax OK: " << result.declarations.size()
-              << " top-level declaration(s).\\n";
+              << " top-level declaration(s).\n";
     return 0;
 }
