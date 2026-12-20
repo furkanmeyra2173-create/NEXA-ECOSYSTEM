@@ -18,11 +18,11 @@ void print_node(const nexa::AstNode& node, int depth) {
 
 int main(int argc, char* argv[]) {
     if (argc == 2 && std::string(argv[1]) == "--version") {
-        std::cout << "NEXA Compiler 0.2.0 (C++20 bootstrap)\n";
+        std::cout << "NEXA Compiler 0.3.0 (C++20 bootstrap)\n";
         return 0;
     }
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: nexa <file.nexa> [--ast|--tokens] | nexa --version\n";
+        std::cerr << "Usage: nexa <file.nexa> [--check|--ast|--tokens] | nexa --version\n";
         return 2;
     }
     const std::string filename = argv[1];
