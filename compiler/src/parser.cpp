@@ -51,7 +51,7 @@ AstNode Parser::declaration() {
     if (match_any({TokenKind::Func, TokenKind::Function})) return function_declaration();
     if (match(TokenKind::Class)) return type_declaration(true);
     if (match(TokenKind::Object)) return type_declaration(false);
-    return expression_statement();
+    return statement();
 }
 
 AstNode Parser::variable_declaration() {
@@ -115,6 +115,45 @@ AstNode Parser::block() {
     }
     consume(TokenKind::RightBrace, "Expected '}' after block contents.");
     return node;
+}
+
+AstNode Parser::statement() {
+    if (match(TokenKind::If)) return if_statement();
+    if (match(TokenKind::While)) return while_statement();
+    if (match(TokenKind::LeftBrace)) {
+        const auto opening = previous();
+        AstNode node{NodeKind::Block, "{}", opening.line, opening.column, {}};
+        while (!check(TokenKind::RightBrace) && !is_at_end()) {
+            const auto before = current_;
+            try { node.children.push_back(declaration()); }
+            catch (int) { synchronize(); }
+            if (current_ == before && !is_at_end()) advance();
+        }
+        consume(TokenKind::RightBrace, "Expected '}' after block contents.");
+        return node;
+    }
+    return expression_statement();
+}
+AstNode Parser::if_statement() {
+    const auto keyword = previous();
+    consume(TokenKind::LeftParen, "Expected '(' after 'if'.");
+    auto condition = expression();
+    consume(TokenKind::RightParen, "Expected ')' after if condition.");
+    auto then_branch = statement();
+    AstNode node{NodeKind::IfStatement, "if", keyword.line, keyword.column, {}};
+    node.children.push_back(std::move(condition));
+    node.children.push_back(std::move(then_branch));
+    if (match(TokenKind::Else)) node.children.push_back(statement());
+    return node;
+}
+AstNode Parser::while_statement() {
+    const auto keyword = previous();
+    consume(TokenKind::LeftParen, "Expected '(' after 'while'.");
+    auto condition = expression();
+    consume(TokenKind::RightParen, "Expected ')' after while condition.");
+    auto body = statement();
+    return {NodeKind::WhileStatement, "while", keyword.line, keyword.column,
+            {std::move(condition), std::move(body)}};
 }
 
 AstNode Parser::expression_statement() {
@@ -219,6 +258,8 @@ std::string_view node_kind_name(NodeKind kind) {
         case NodeKind::FunctionDeclaration: return "FunctionDeclaration";
         case NodeKind::ClassDeclaration: return "ClassDeclaration";
         case NodeKind::ObjectDeclaration: return "ObjectDeclaration";
+        case NodeKind::IfStatement: return "IfStatement";
+        case NodeKind::WhileStatement: return "WhileStatement";
         case NodeKind::Parameter: return "Parameter";
         case NodeKind::Block: return "Block";
         case NodeKind::ExpressionStatement: return "ExpressionStatement";
