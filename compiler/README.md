@@ -10,7 +10,7 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: NEXA Runtime Safety (1.2.0)
+## Current milestone: NEXA Memory Safety (1.3.0)
 
 The compiler pipeline now includes a lexer, parser, introductory semantic
 analysis, three-address IR, bytecode generation, and an initial interpreter
@@ -37,10 +37,15 @@ The VM currently executes:
 - The built-in `print(...)` function
 
 The VM has configurable instruction and recursion limits. Runtime failures
-include function and source location information. Signed integer addition,
-subtraction, and multiplication are checked for overflow instead of invoking
-undefined behavior. Division by zero and modulo by zero are reported as runtime
-errors. Tests cover these failure paths.
+include function and source location information. Signed integer addition, subtraction, multiplication, and negation are checked
+for overflow instead of invoking undefined behavior. Division by zero and modulo
+by zero are reported as runtime errors. Tests cover these failure paths.
+
+Each function call owns an isolated local-value frame. The frame is released
+automatically when the call returns or fails, while module globals remain in a
+separate store. A configurable per-frame/global value limit prevents unbounded
+runtime value-table growth; the default is 65,536 values. Exceeding the limit
+produces a source-located runtime error instead of allowing uncontrolled growth.
 
 ## CLI
 
@@ -66,7 +71,7 @@ Run it with `nexa program.nexa --run`; expected output is `10`.
 
 This is the first executable VM milestone, not a complete language runtime.
 Closures, modules,
-object/member and index operations, garbage collection, binary bytecode
+object/member and index operations, tracing garbage collection, binary bytecode
 serialization, optimization, and native machine-code generation are not
 implemented yet. Member/index bytecode currently produces a clear VM runtime
 error rather than silently doing nothing.
