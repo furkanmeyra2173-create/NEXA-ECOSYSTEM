@@ -10,7 +10,7 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: NEXA Logical Operators and Short-Circuit Evaluation (1.0.0)
+## Current milestone: NEXA Runtime Scope and Global Mutation (1.1.0)
 
 The compiler pipeline now includes a lexer, parser, introductory semantic
 analysis, three-address IR, bytecode generation, and an initial interpreter
@@ -25,7 +25,9 @@ The VM currently executes:
 - `break` and `continue` with correct nested-loop targets
 - Integer and floating-point constants
 - String, boolean, and null constants
-- Local variables, parameters, loads and stores
+- Function-local variables and parameters, with local shadowing of global names
+- Mutation of module-level `var` values from called functions
+- Local-first assignment resolution: function locals are updated before module globals
 - Unary plus and minus (logical NOT is part of the Boolean operator set)
 - Numeric arithmetic, modulo and comparisons
 - String concatenation and equality comparisons
@@ -59,7 +61,7 @@ Run it with `nexa program.nexa --run`; expected output is `10`.
 ## Current limitations
 
 This is the first executable VM milestone, not a complete language runtime.
-Closures, modules,
+Closures, modules, nested block-scope storage,
 object/member and index operations, garbage collection, binary bytecode
 serialization, optimization, and native machine-code generation are not
 implemented yet. Member/index bytecode currently produces a clear VM runtime
