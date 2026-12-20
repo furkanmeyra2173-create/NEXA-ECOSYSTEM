@@ -1,3 +1,4 @@
+#include "nexa/ir.hpp"
 #include "nexa/lexer.hpp"
 #include "nexa/parser.hpp"
 #include "nexa/semantic.hpp"
@@ -15,19 +16,18 @@ void print_node(const nexa::AstNode& node, int depth) {
     for (const auto& child : node.children) print_node(child, depth + 1);
 }
 }
-
 int main(int argc, char* argv[]) {
     if (argc == 2 && std::string(argv[1]) == "--version") {
-        std::cout << "NEXA Compiler 0.3.0 (C++20 bootstrap)\n";
+        std::cout << "NEXA Compiler 0.4.0 (C++20 bootstrap)\n";
         return 0;
     }
     if (argc < 2 || argc > 3) {
-        std::cerr << "Usage: nexa <file.nexa> [--check|--ast|--tokens] | nexa --version\n";
+        std::cerr << "Usage: nexa <file.nexa> [--check|--ast|--tokens|--ir] | nexa --version\n";
         return 2;
     }
     const std::string filename = argv[1];
     const std::string mode = argc == 3 ? argv[2] : "--check";
-    if (mode != "--check" && mode != "--ast" && mode != "--tokens") {
+    if (mode != "--check" && mode != "--ast" && mode != "--tokens" && mode != "--ir") {
         std::cerr << "error: unknown option: " << mode << '\n';
         return 2;
     }
@@ -41,34 +41,35 @@ int main(int argc, char* argv[]) {
     nexa::Lexer lexer(source);
     auto tokens = lexer.scan();
     if (mode == "--tokens") {
-        for (const auto& token : tokens) {
+        for (const auto& token : tokens)
             std::cout << token.line << ':' << token.column << "  "
                       << nexa::token_kind_name(token.kind) << "  " << token.lexeme << '\n';
-        }
         return 0;
     }
     nexa::Parser parser(std::move(tokens));
     const auto result = parser.parse();
     if (!result.success()) {
-        for (const auto& error : result.errors) {
+        for (const auto& error : result.errors)
             std::cerr << filename << ':' << error.line << ':' << error.column
                       << ": error: " << error.message << '\n';
-        }
         return 1;
     }
     nexa::SemanticAnalyzer semantic_analyzer;
     const auto semantic = semantic_analyzer.analyze(result.declarations);
     if (!semantic.success()) {
-        for (const auto& error : semantic.errors) {
+        for (const auto& error : semantic.errors)
             std::cerr << filename << ':' << error.line << ':' << error.column
                       << ": semantic error: " << error.message << '\n';
-        }
         return 1;
     }
     if (mode == "--ast") {
         for (const auto& node : result.declarations) print_node(node, 0);
+    } else if (mode == "--ir") {
+        const auto module = nexa::IRLowerer{}.lower(result.declarations);
+        std::cout << nexa::format_ir(module);
+        return 0;
     }
-    std::cout << "Syntax OK: " << result.declarations.size()
+    std::cout << "Syntax and semantic checks OK: " << result.declarations.size()
               << " top-level declaration(s).\n";
     return 0;
 }
