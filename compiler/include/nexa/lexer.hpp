@@ -9,7 +9,7 @@ enum class TokenKind {
     Identifier, Number, String, Let, Var, Func, Function, Class, Object,
     True, False, Null, If, Else, While, For, Break, Continue, Return, LeftParen, RightParen, LeftBrace, RightBrace,
     LeftBracket, RightBracket, Comma, Dot, Colon, Semicolon, Plus, Minus,
-    Star, Slash, Percent, Equal, EqualEqual, Bang, BangEqual, Less,
+    Star, Slash, Percent, Equal, EqualEqual, Bang, BangEqual, AndAnd, OrOr, Less,
     LessEqual, Greater, GreaterEqual, Arrow, EndOfFile, Invalid
 };
 
