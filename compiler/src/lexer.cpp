@@ -94,6 +94,8 @@ void Lexer::scan_token(std::vector<Token>& tokens) {
     case '%': add(tokens, TokenKind::Percent); break;
     case '=': add(tokens, match('=') ? TokenKind::EqualEqual : TokenKind::Equal); break;
     case '!': add(tokens, match('=') ? TokenKind::BangEqual : TokenKind::Bang); break;
+    case '&': add(tokens, match('&') ? TokenKind::AndAnd : TokenKind::Invalid); break;
+    case '|': add(tokens, match('|') ? TokenKind::OrOr : TokenKind::Invalid); break;
     case '<': add(tokens, match('=') ? TokenKind::LessEqual : TokenKind::Less); break;
     case '>': add(tokens, match('=') ? TokenKind::GreaterEqual : TokenKind::Greater); break;
     case '"': scan_string(tokens); break;
@@ -155,6 +157,8 @@ std::string_view token_kind_name(TokenKind kind) {
     case TokenKind::EqualEqual: return "EqualEqual";
     case TokenKind::Bang: return "Bang";
     case TokenKind::BangEqual: return "BangEqual";
+    case TokenKind::AndAnd: return "AndAnd";
+    case TokenKind::OrOr: return "OrOr";
     case TokenKind::Less: return "Less";
     case TokenKind::LessEqual: return "LessEqual";
     case TokenKind::Greater: return "Greater";
