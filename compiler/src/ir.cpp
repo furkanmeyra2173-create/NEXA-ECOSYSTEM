@@ -183,6 +183,14 @@ private:
             for (const auto jump : context.continues) instructions[jump].operands[0] = std::to_string(increment_start);
             return;
         }
+        case NodeKind::ReturnStatement: {
+            if (node.children.empty()) emit("ret", {}, {}, node.line, node.column);
+            else {
+                const auto value = lower_expression(node.children[0]);
+                emit("ret", {}, {value}, node.line, node.column);
+            }
+            return;
+        }
         case NodeKind::BreakStatement:
         case NodeKind::ContinueStatement: {
             if (loops_.empty()) return;
