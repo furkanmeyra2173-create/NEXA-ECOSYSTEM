@@ -61,6 +61,30 @@ int main() {
     require(output.str() == expected,
             "variables, arithmetic, control flow, short-circuit logic and functions execute");
     require(nexa::format_runtime_value(result.value) == "null", "module initializer returns null");
+
+    const auto expect_runtime_error = [](const std::string& code, const std::string& expected_message) {
+        nexa::Lexer error_lexer(code);
+        nexa::Parser error_parser(error_lexer.scan());
+        const auto error_parsed = error_parser.parse();
+        require(error_parsed.success(), "runtime-error test source parses");
+        nexa::SemanticAnalyzer error_analyzer;
+        const auto error_semantic = error_analyzer.analyze(error_parsed.declarations);
+        require(error_semantic.success(), "runtime-error test source passes semantic analysis");
+        const auto error_ir = nexa::IRLowerer{}.lower(error_parsed.declarations);
+        const auto error_bytecode = nexa::BytecodeGenerator{}.generate(error_ir);
+        require(error_bytecode.success(), "runtime-error test generates bytecode");
+        std::ostringstream error_output;
+        const auto error_result = nexa::VirtualMachine{}.execute(error_bytecode.program, error_output);
+        require(!error_result.success && !error_result.errors.empty(),
+                "invalid runtime operation returns a structured runtime error");
+        require(error_result.errors.front().message == expected_message,
+                "runtime error reports the expected failure reason");
+    };
+    expect_runtime_error("print(9223372036854775807 + 1);", "Integer overflow in addition");
+    expect_runtime_error("print((-9223372036854775807 - 1) - 1);", "Integer overflow in subtraction");
+    expect_runtime_error("print(3037000500 * 3037000500);", "Integer overflow in multiplication");
+    expect_runtime_error("print(10 / 0);", "Division by zero");
+
     std::cout << "All NEXA VM tests passed.\n";
     return 0;
 }
