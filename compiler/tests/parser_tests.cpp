@@ -42,6 +42,13 @@ int main() {
         require(result.declarations[2].kind == nexa::NodeKind::IfStatement, "if AST node");
     }
     {
+        const auto result = parse("var sum = 0; for (var i = 0; i < 5; i = i + 1) { if (i == 2) { continue; } if (i == 4) { break; } sum = sum + i; }");
+        require(result.success(), "for, break and continue statements parse");
+        require(result.declarations.size() == 2, "for test declarations parse at top level");
+        require(result.declarations[1].kind == nexa::NodeKind::ForStatement, "for AST node");
+        require(result.declarations[1].children.size() == 4, "for AST stores initializer, condition, increment and body");
+    }
+    {
         const auto result = parse("let = 42");
         require(!result.success(), "invalid declaration reports syntax error");
         require(!result.errors.empty() && result.errors[0].line == 1, "syntax error has source location");
