@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.20)
+project(nexa_compiler VERSION 0.1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(nexa_frontend src/lexer.cpp)
+target_include_directories(nexa_frontend PUBLIC include)
+target_compile_features(nexa_frontend PUBLIC cxx_std_20)
+
+if(MSVC)
+  target_compile_options(nexa_frontend PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(nexa_frontend PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+endif()
+
+add_executable(nexa src/main.cpp)
+target_link_libraries(nexa PRIVATE nexa_frontend)
+enable_testing()
+add_executable(nexa_lexer_tests tests/lexer_tests.cpp)
+target_link_libraries(nexa_lexer_tests PRIVATE nexa_frontend)
+add_test(NAME nexa_lexer_tests COMMAND nexa_lexer_tests)
