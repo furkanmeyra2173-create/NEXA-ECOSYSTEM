@@ -123,6 +123,13 @@ AstNode Parser::statement() {
     if (match(TokenKind::For)) return for_statement();
     if (match(TokenKind::Break)) { const auto t = previous(); match(TokenKind::Semicolon); return {NodeKind::BreakStatement, "break", t.line, t.column, {}}; }
     if (match(TokenKind::Continue)) { const auto t = previous(); match(TokenKind::Semicolon); return {NodeKind::ContinueStatement, "continue", t.line, t.column, {}}; }
+    if (match(TokenKind::Return)) {
+        const auto t = previous();
+        std::vector<AstNode> children;
+        if (!check(TokenKind::Semicolon) && !check(TokenKind::RightBrace) && !is_at_end()) children.push_back(expression());
+        match(TokenKind::Semicolon);
+        return {NodeKind::ReturnStatement, "return", t.line, t.column, std::move(children)};
+    }
     if (match(TokenKind::LeftBrace)) {
         const auto opening = previous();
         AstNode node{NodeKind::Block, "{}", opening.line, opening.column, {}};
@@ -287,6 +294,7 @@ std::string_view node_kind_name(NodeKind kind) {
         case NodeKind::ForStatement: return "ForStatement";
         case NodeKind::BreakStatement: return "BreakStatement";
         case NodeKind::ContinueStatement: return "ContinueStatement";
+        case NodeKind::ReturnStatement: return "ReturnStatement";
         case NodeKind::Parameter: return "Parameter";
         case NodeKind::Block: return "Block";
         case NodeKind::ExpressionStatement: return "ExpressionStatement";
