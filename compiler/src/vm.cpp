@@ -97,7 +97,7 @@ private:
         }
         Locals locals;
         for (std::size_t i = 0; i < args.size(); ++i) locals[fn.parameters[i]] = args[i];
-        for (const auto& ins : fn.code) {
+        for (std::size_t pc = 0; pc < fn.code.size(); ++pc) {\n            const auto& ins = fn.code[pc];
             if (++executed_ > instruction_limit_) {
                 report(fn, ins, "Instruction execution limit exceeded"); return {};
             }
@@ -218,6 +218,26 @@ private:
                 break;
             }
             case BytecodeOp::Parameter: break;
+            case BytecodeOp::Jump:
+            case BytecodeOp::JumpIfFalse: {
+                const std::size_t target_index = ins.opcode == BytecodeOp::Jump ? 0 : 1;
+                if (ins.operands.size() <= target_index) {
+                    report(fn, ins, "Malformed branch instruction"); break;
+                }
+                std::size_t target = 0;
+                try {
+                    std::size_t used = 0;
+                    target = static_cast<std::size_t>(std::stoull(ins.operands[target_index], &used));
+                    if (used != ins.operands[target_index].size() || target > fn.code.size())
+                        throw std::invalid_argument("invalid jump target");
+                } catch (...) {
+                    report(fn, ins, "Invalid branch target"); break;
+                }
+                bool take = true;
+                if (ins.opcode == BytecodeOp::JumpIfFalse) take = !truthy(operand(0));
+                if (take) pc = target == 0 ? static_cast<std::size_t>(-1) : target - 1;
+                break;
+            }
             case BytecodeOp::Return:
                 if (!ins.operands.empty()) return resolve(ins.operands[0], locals, fn, ins);
                 return {};
