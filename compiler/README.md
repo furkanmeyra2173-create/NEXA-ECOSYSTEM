@@ -10,7 +10,7 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: NEXA Loop Control and Virtual Machine (0.8.0)
+## Current milestone: NEXA Explicit Return and Virtual Machine (0.9.0)
 
 The compiler pipeline now includes a lexer, parser, introductory semantic
 analysis, three-address IR, bytecode generation, and an initial interpreter
@@ -18,14 +18,16 @@ for that bytecode.
 
 The VM currently executes:
 - `if` / `else` conditional branches
-- `while` and C-style `for` loops\n- `break` and `continue` with correct nested-loop targets
+- `while` and C-style `for` loops
+- `break` and `continue` with correct nested-loop targets
 - Integer and floating-point constants
 - String, boolean, and null constants
 - Local variables, parameters, loads and stores
 - Unary plus, minus and logical-not
 - Numeric arithmetic, modulo and comparisons
 - String concatenation and equality comparisons
-- User-defined function calls and implicit return of a function's final expression
+- User-defined function calls
+- Explicit `return` with optional values, early function exit and implicit final-expression return
 - The built-in `print(...)` function
 
 The VM has configurable instruction and recursion limits. Runtime failures
@@ -54,7 +56,7 @@ Run it with `nexa program.nexa --run`; expected output is `10`.
 ## Current limitations
 
 This is the first executable VM milestone, not a complete language runtime.
-Explicit return statements, closures, modules,
+Closures, modules,
 object/member and index operations, garbage collection, binary bytecode
 serialization, optimization, and native machine-code generation are not
 implemented yet. Member/index bytecode currently produces a clear VM runtime
