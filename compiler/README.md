@@ -10,7 +10,7 @@ Requirements: CMake 3.20+ and a C++20 compiler.
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-## Current milestone: NEXA Runtime Scope and Global Mutation (1.1.0)
+## Current milestone: NEXA Runtime Safety (1.2.0)
 
 The compiler pipeline now includes a lexer, parser, introductory semantic
 analysis, three-address IR, bytecode generation, and an initial interpreter
@@ -37,7 +37,10 @@ The VM currently executes:
 - The built-in `print(...)` function
 
 The VM has configurable instruction and recursion limits. Runtime failures
-include function and source location information.
+include function and source location information. Signed integer addition,
+subtraction, and multiplication are checked for overflow instead of invoking
+undefined behavior. Division by zero and modulo by zero are reported as runtime
+errors. Tests cover these failure paths.
 
 ## CLI
 
