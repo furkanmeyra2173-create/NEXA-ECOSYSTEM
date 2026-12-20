@@ -55,6 +55,14 @@ int main() {
             "return type mismatch is rejected");
     require(!analyze("func wrong() { return 1; }").success(),
             "Void functions reject returned values");
+    require(analyze("var a = true && !false; if (a || false) { print(a); }").success(),
+            "boolean logical operators and conditions are valid");
+    require(!analyze("var invalid = 1 && true;").success(),
+            "logical operators reject non-Bool operands");
+    require(!analyze("if (1) { print(1); }").success(),
+            "if conditions reject non-Bool values");
+    require(!analyze("while (\"yes\") { break; }").success(),
+            "while conditions reject non-Bool values");
     require(!analyze("let missingType: Imaginary = 1;").success(),
             "unknown declared type is rejected");
     std::cout << "All NEXA semantic tests passed.\n";
