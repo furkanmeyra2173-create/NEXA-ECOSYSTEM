@@ -5,7 +5,7 @@
 
 namespace nexa {
 enum class NodeKind {
-    VariableDeclaration, FunctionDeclaration, ClassDeclaration, ObjectDeclaration,
+    VariableDeclaration, FunctionDeclaration, ClassDeclaration, ObjectDeclaration, IfStatement, WhileStatement,
     Parameter, Block, ExpressionStatement, Identifier, TypeReference, NumberLiteral, StringLiteral,
     BooleanLiteral, NullLiteral, UnaryExpression, BinaryExpression, AssignmentExpression,
     CallExpression, MemberExpression, IndexExpression, GroupingExpression
@@ -52,6 +52,9 @@ private:
     void synchronize();
 
     AstNode declaration();
+    AstNode statement();
+    AstNode if_statement();
+    AstNode while_statement();
     AstNode variable_declaration();
     AstNode function_declaration();
     AstNode type_declaration(bool is_class);
