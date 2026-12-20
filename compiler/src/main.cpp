@@ -1,5 +1,6 @@
 #include "nexa/lexer.hpp"
 #include "nexa/parser.hpp"
+#include "nexa/semantic.hpp"
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -52,6 +53,15 @@ int main(int argc, char* argv[]) {
         for (const auto& error : result.errors) {
             std::cerr << filename << ':' << error.line << ':' << error.column
                       << ": error: " << error.message << '\n';
+        }
+        return 1;
+    }
+    nexa::SemanticAnalyzer semantic_analyzer;
+    const auto semantic = semantic_analyzer.analyze(result.declarations);
+    if (!semantic.success()) {
+        for (const auto& error : semantic.errors) {
+            std::cerr << filename << ':' << error.line << ':' << error.column
+                      << ": semantic error: " << error.message << '\\n';
         }
         return 1;
     }
